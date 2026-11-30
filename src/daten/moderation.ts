@@ -61,6 +61,13 @@ export async function aendereStand(ids: string[], stand: string, markt: string, 
   return n;
 }
 
+/** Ersetzt einen Namen überall (Bewertungen und Geräte); gibt die Zahl der betroffenen Bewertungen zurück. */
+export async function ersetzeName(von: string, nach: string): Promise<number> {
+  const r = await admin<{ betroffen: number }>('name-ersetzen', { von, nach });
+  await holeBecher();
+  return r.betroffen;
+}
+
 /** Zugang entziehen: alle anderen Geräte verlieren die Prüfstellen-Rechte. Danach den Code beim Server ändern. */
 export async function entzieheZugang(): Promise<number> {
   const geraet = await holeGeraet();

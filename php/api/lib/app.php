@@ -862,6 +862,30 @@ function route(Anfrage $a, Db $db, array $env, string $pfad, string $methode, in
             return new Antwort(200, ['ok' => true, 'betroffen' => $betroffen]);
         }
 
+        // Namen ersetzen (jemand hat seinen Namen korrigiert): alle Bewertungen und Geräte mit dem alten Namen bekommen den neuen.
+        if ($pfad === '/api/admin/name-ersetzen') {
+            $von = is_string($b['von'] ?? null) ? saeubere($b['von']) : '';
+            $nach = pruefeName($b['nach'] ?? null, true);
+            if ($von === '') {
+                throw new HttpFehler(400, 'Der alte Name fehlt.');
+            }
+            if (!$nach['ok']) {
+                throw new HttpFehler(422, $nach['grund']);
+            }
+            if ($nach['name'] === null) {
+                throw new HttpFehler(400, 'Der neue Name fehlt.');
+            }
+            if ($nach['name'] === $von) {
+                throw new HttpFehler(400, 'Alter und neuer Name sind gleich.');
+            }
+            $zeilen = $db->alle('SELECT id FROM becher WHERE name = ?', [$von]);
+            foreach ($zeilen as $z) {
+                aendere($db, 'name = ?', [$nach['name']], $z['id']);
+            }
+            $g = $db->lauf("UPDATE geraete SET name = ? WHERE name = ? AND id != 'bestand-pruefstelle'", [$nach['name'], $von]);
+            return new Antwort(200, ['ok' => true, 'betroffen' => count($zeilen), 'geraete' => $g]);
+        }
+
         // Bewertungen endgültig entfernen (Testeinträge, Unfug): Inhalt und Name werden gelöscht, ein Platzhalter bleibt,
         // damit andere Geräte die Bewertung verlieren. Anders als „verstecken" ist das nicht umkehrbar.
         if ($pfad === '/api/admin/entfernen') {

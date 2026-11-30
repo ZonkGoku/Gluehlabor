@@ -3,7 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { HAT_SERVER } from '../daten/config';
 import { leseEinstellung } from '../daten/db';
 import { fotoAdresse } from '../daten/fotos';
-import { aendereStand, entferne, entzieheZugang, fehlerText, ladeMeldungen, loescheGeraet, sperreGeraet, verstecke, versteckeFoto, verwirfMeldung, type Meldung } from '../daten/moderation';
+import { aendereStand, entferne, entzieheZugang, fehlerText, ersetzeName, ladeMeldungen, loescheGeraet, sperreGeraet, verstecke, versteckeFoto, verwirfMeldung, type Meldung } from '../daten/moderation';
 import { MELDEGRUENDE } from '../daten/sync';
 import { useEintraege, useGeraetId } from './daten';
 import { raterAnzeige } from './bausteine';
@@ -88,6 +88,8 @@ export function Moderation() {
   const [liste, setListe] = useState<Meldung[] | null>(null);
   const [meldung, setMeldung] = useState('');
   const [loeschId, setLoeschId] = useState('');
+  const [nameAlt, setNameAlt] = useState('');
+  const [nameNeu, setNameNeu] = useState('');
   const alle = useEintraege();
   const gewichte = useGewichte();
   const [suche, setSuche] = useState('');
@@ -361,6 +363,27 @@ export function Moderation() {
               <GewichteEditor gewichte={gewichte} />
             </div>
           </section>
+
+      <section class="glas mt-6 rounded-3xl p-4">
+        <h2 class="etikett !text-[11px]">{t('Namen ersetzen')}</h2>
+        <p class="mt-1 text-xs text-dunst">{t('Jemand hat seinen Namen korrigiert? Ersetzt den alten Namen an allen Bewertungen. Schreibweise genau wie angezeigt.')}</p>
+        <input class={`${FELD} mt-2`} placeholder={t('Alter Name')} aria-label={t('Alter Name')} value={nameAlt} onInput={(e) => setNameAlt((e.target as HTMLInputElement).value)} />
+        <input class={`${FELD} mt-2`} placeholder={t('Neuer Name')} aria-label={t('Neuer Name')} value={nameNeu} onInput={(e) => setNameNeu((e.target as HTMLInputElement).value)} />
+        <button
+          type="button"
+          class={`${KNOPF} mt-2`}
+          disabled={nameAlt.trim() === '' || nameNeu.trim() === ''}
+          onClick={() =>
+            confirm(t('Alle Bewertungen von „{alt}“ auf „{neu}“ umstellen?', { alt: nameAlt.trim(), neu: nameNeu.trim() })) &&
+            void (async () => {
+              let n = 0;
+              await tu(async () => { n = await ersetzeName(nameAlt.trim(), nameNeu.trim()); }, () => t('{n} Bewertungen umbenannt.', { n }));
+            })()
+          }
+        >
+          {t('Namen ersetzen')}
+        </button>
+      </section>
 
       <section class="glas mt-6 rounded-3xl p-4">
         <h2 class="etikett !text-[11px]">{t('Löschen auf Anfrage')}</h2>

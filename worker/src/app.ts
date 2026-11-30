@@ -727,6 +727,22 @@ async function route(request: Request, env: Env, pfad: string, methode: string, 
       return json({ ok: true, betroffen }, 200);
     }
 
+    // Namen ersetzen (jemand hat seinen Namen korrigiert): alle Bewertungen und Geräte mit dem alten Namen bekommen den neuen.
+    if (pfad === '/api/admin/name-ersetzen' && methode === 'POST') {
+      const von = typeof b.von === 'string' ? saeubere(b.von) : '';
+      const nach = pruefeName(b.nach, true);
+      if (von === '') throw new HttpFehler(400, 'Der alte Name fehlt.');
+      if (!nach.ok) throw new HttpFehler(422, nach.grund);
+      if (nach.name === null) throw new HttpFehler(400, 'Der neue Name fehlt.');
+      if (nach.name === von) throw new HttpFehler(400, 'Alter und neuer Name sind gleich.');
+      const { results } = await db.prepare('SELECT id FROM becher WHERE name = ?').bind(von).all<{ id: string }>();
+      for (const z of results) {
+        await db.prepare(`UPDATE becher SET name = ?, seq = ${NAECHSTE_SEQ} WHERE id = ?`).bind(nach.name, z.id).run();
+      }
+      const g = await db.prepare("UPDATE geraete SET name = ? WHERE name = ? AND id != 'bestand-pruefstelle'").bind(nach.name, von).run();
+      return json({ ok: true, betroffen: results.length, geraete: g.meta.changes }, 200);
+    }
+
     // Bewertungen endgültig entfernen (Testeinträge, Unfug): Inhalt und Name werden gelöscht, ein Platzhalter bleibt,
     // damit andere Geräte die Bewertung verlieren. Anders als „verstecken" ist das nicht umkehrbar.
     if (pfad === '/api/admin/entfernen' && methode === 'POST') {

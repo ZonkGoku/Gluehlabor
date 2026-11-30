@@ -827,6 +827,36 @@ describe('Löschen auf Anfrage', () => {
   });
 });
 
+describe('Namen ersetzen', () => {
+  const ersetze = (body: unknown) => ruf('POST', '/api/admin/name-ersetzen', { auth: ADMIN, body });
+
+  it('ohne Admin-Token: 401', async () => expect((await ruf('POST', '/api/admin/name-ersetzen', { body: { von: 'Anna', nach: 'Berta' } })).status).toBe(401));
+  it.each([[{ nach: 'Marci' }], [{ von: 'Dre\'Quan' }], [{ von: 'Marci', nach: 'Marci' }], [{ von: 'Dre\'Quan', nach: 'a' }], [{ von: 'Dre\'Quan', nach: 'http://x.de' }]])(
+    'lehnt ungültige Anfrage ab',
+    async (body) => expect([400, 422]).toContain((await ersetze(body)).status),
+  );
+
+  it('ersetzt den Namen an allen Bewertungen und Geräten, andere bleiben', async () => {
+    const g = await geraet();
+    const anderes = await geraet();
+    await ruf('PUT', '/api/ich', { auth: g.auth, body: { name: "Dre'Quan" } });
+    await ruf('PUT', '/api/ich', { auth: anderes.auth, body: { name: 'Berta' } });
+    await sende(g, [becher({ id: 'n-1-12345678' }), becher({ id: 'n-2-12345678' })]);
+    await sende(anderes, [becher({ id: 'n-3-12345678' })]);
+    const vorher = (await liste()).json.naechste;
+    const r = await ersetze({ von: "Dre'Quan", nach: 'Marci' });
+    expect(r.status).toBe(200);
+    expect(r.json).toMatchObject({ ok: true, betroffen: 2, geraete: 1 });
+    const neu = (await liste(`?nach=${vorher}`)).json.eintraege;
+    expect(neu.map((e: any) => e.name)).toEqual(['Marci', 'Marci']); // erneut ausgeliefert
+    expect((await liste()).json.eintraege.find((e: any) => e.id === 'n-3-12345678').name).toBe('Berta');
+    expect((await ruf('GET', '/api/ich', { auth: g.auth })).json.name).toBe('Marci');
+  });
+  it('ohne Treffer: 0 betroffen', async () => {
+    expect((await ersetze({ von: 'Gibtsnicht', nach: 'Marci' })).json).toMatchObject({ ok: true, betroffen: 0, geraete: 0 });
+  });
+});
+
 describe('Mehrere Bewertungen desselben Stands', () => {
   const am = (stand: string, patch: Record<string, unknown> = {}) => becher({ stand, markt: 'Rathausmarkt', stadt: 'Hamburg', ...patch });
 
