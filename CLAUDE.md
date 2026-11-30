@@ -319,3 +319,4 @@ Danach: Stand-Seiten mit Verteilung, Prüfstelle und Community getrennt, Fotos (
 Gewichte zwischen Geräten.
 
 - **Start „Heute Abend“, Rennleiste, Rahmen (30.11.2026):** „Heute Abend“ besteht aus zwei Kacheln (Zahl der Bewertungen, Dein Schnitt in Sternen; von drei Entwürfen wählte Philip B), darunter Gold-Knopf und QR-Link. Die Rennleiste klebt ohne Lücke unter der Kopfzeile (`top-[var(--kopf-h)]`) und trägt denselben Verlaufsrahmen `rahmen-licht` wie alle hervorgehobenen Karten (kein einfarbiger Rahmen mehr). Der „Bewerten“-Knopf der unteren Leiste sitzt in der Leiste statt herauszuragen.
+- **Menü unten (30.11.2026):** der Bewerten-Knopf ist eine kleine Verlaufs-Pille (68×48 px) nur mit Tassen-Symbol, ohne Text (`aria-label` bleibt); Philip wählte Entwurf D von fünf.

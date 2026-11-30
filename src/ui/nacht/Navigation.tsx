@@ -74,11 +74,10 @@ export function Navigation({ route }: { route: string }) {
               key="plus"
               href="#/erfassen"
               aria-label={t('Bewerten')}
-              class="animate-puls relative z-10 mx-auto flex h-[52px] w-[84px] flex-col items-center justify-center gap-0.5 rounded-full text-[#1a1020] no-underline"
+              class="animate-puls relative z-10 mx-auto flex h-[48px] w-[68px] items-center justify-center rounded-full text-[#1a1020] no-underline"
               style={{ background: 'linear-gradient(145deg, #ffe29a, #ff8a3d 55%, #f0344f)' }}
             >
-              <Symbol name="plus" groesse={26} />
-              <span class="text-[12px] font-bold leading-none">{t('Bewerten')}</span>
+              <Symbol name="becher" groesse={28} />
             </a>
           ) : (
             <a
