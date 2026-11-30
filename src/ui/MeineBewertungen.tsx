@@ -49,9 +49,9 @@ export function MeineBewertungen() {
             <h2 class="mb-3 font-display text-[22px] uppercase leading-none tracking-wide text-eis"><KopfIcon name="pokal" groesse={22} />
               {t('Meine Rangliste')}
             </h2>
-            <ol class="m-0 grid list-none gap-2 p-0">
+            <ol class="m-0 grid list-none grid-cols-[minmax(0,1fr)] gap-2 p-0">
               {favoriten.map((f, i) => (
-                <li>
+                <li class="min-w-0">
                   <a href={`#/stand/${encodeURIComponent(f.id)}`} class="glas flex min-h-[60px] items-center gap-3 rounded-2xl px-4 py-2 text-eis no-underline">
                     <span class="w-7 shrink-0 text-center font-display text-2xl text-gold-300">{i + 1}</span>
                     <span class="min-w-0 flex-1">
@@ -69,9 +69,9 @@ export function MeineBewertungen() {
             <h2 class="mb-3 font-display text-[22px] uppercase leading-none tracking-wide text-eis"><KopfIcon name="rangliste" groesse={22} />
               {t('Alle meine Bewertungen')}
             </h2>
-            <ul class="m-0 grid list-none gap-2 p-0">
+            <ul class="m-0 grid list-none grid-cols-[minmax(0,1fr)] gap-2 p-0">
               {meine.map((e) => (
-                <li class="glas rounded-2xl pl-3">
+                <li class="glas min-w-0 rounded-2xl pl-3">
                   <div class="flex items-center gap-1">
                     <a href={`#/becher/${encodeURIComponent(e.id)}`} class="flex min-h-[56px] min-w-0 flex-1 items-center gap-3 py-2 text-eis no-underline">
                       <span class="min-w-0 flex-1">

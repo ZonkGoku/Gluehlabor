@@ -29,6 +29,8 @@ export interface FilterProps {
 }
 
 const ANSICHT_LABEL = (a: Ansicht) => (a === 'gesamt' ? t('Beste') : a === 'deals' ? t('Top Deals') : t('Günstigste'));
+/** Schaltflächen innerhalb einer Glas-Leiste: kein eigener Hintergrund, nur ein feiner Rand. */
+const FLACH = 'inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-rand px-4 text-sm font-semibold text-eis transition hover:bg-flaeche-hover';
 const PILLE = 'glas inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-semibold text-eis';
 
 function Blatt({ titel, zu, children }: { titel: string; zu: () => void; children: ComponentChildren }) {
@@ -155,15 +157,15 @@ export function FilterLeiste(p: FilterProps) {
         </div>
       )}
       {v === 'd' && (
-        <div class="sticky top-[var(--kopf-h,64px)] z-20 -mx-4 flex items-center gap-2 bg-[rgb(7_11_26/0.9)] px-4 py-2 backdrop-blur-xl">
-          <button type="button" class={`${PILLE} !px-3`} aria-label={t('Stand suchen')} aria-expanded={suchOffen} onClick={() => setSuchOffen(!suchOffen)}>
+        <div class="glas-stark sticky top-[calc(var(--kopf-h,64px)+8px)] z-20 mt-2 flex items-center gap-1.5 rounded-full p-1.5">
+          <button type="button" class={`${FLACH} !px-3`} aria-label={t('Stand suchen')} aria-expanded={suchOffen} onClick={() => setSuchOffen(!suchOffen)}>
             <Symbol name="lupe" groesse={18} />
           </button>
-          <button type="button" class={`${PILLE} min-w-0 flex-1 justify-center !px-3`} onClick={() => setBlatt('stadt')}>
+          <button type="button" class={`${FLACH} min-w-0 flex-1 justify-center !px-3`} onClick={() => setBlatt('stadt')}>
             <Symbol name="pin" groesse={16} /> <span class="truncate">{p.stadt === 'alle' ? t('Deutschland') : p.stadt}</span> <span class="rotate-90 text-dunst"><Symbol name="pfeil" groesse={12} /></span>
           </button>
-          {sortKnopf}
-          <button type="button" class={`${PILLE} !px-3`} aria-label={t('Filter')} onClick={() => setBlatt('filter')}>
+          <button type="button" class={`${FLACH} shrink-0`} onClick={() => setBlatt('sort')}>{ANSICHT_LABEL(p.ansicht)} <span class="rotate-90 text-dunst"><Symbol name="pfeil" groesse={12} /></span></button>
+          <button type="button" class={`${FLACH} !px-3`} aria-label={t('Filter')} onClick={() => setBlatt('filter')}>
             <Symbol name="einstellungen" groesse={18} />
             {aktive.length > 0 && <span class="rounded-full bg-gold-400 px-1.5 font-mono text-xs text-[#1a1020]">{aktive.length}</span>}
           </button>
