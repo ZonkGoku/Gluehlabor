@@ -32,7 +32,7 @@ export function RennenLeiste({ route }: { route: string }) {
   return (
     <a
       href={`#/schlittenfahren/${r.id}`}
-      class="nm rahmen-licht mx-3 mt-3.5 flex min-h-[52px] items-center gap-3 rounded-2xl bg-flaeche px-3 py-2 text-eis no-underline"
+      class="nm rahmen-licht mx-4 mt-7 flex min-h-[52px] items-center gap-3 rounded-2xl bg-flaeche px-3 py-2 text-eis no-underline"
       aria-label={t('Du fährst im Rennen {name}. Platz {n}.', { name: r.name, n: r.meine.platz })}
     >
       <Mini farbe={farbeVon(r.meine.farbe)} fahrzeug={r.meine.fahrzeug} avatar={r.meine.avatar} />
