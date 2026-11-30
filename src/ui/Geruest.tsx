@@ -19,7 +19,8 @@ import { t } from '../i18n';
 
 /** `ohneNavigation`: nur der Kopf (Logo führt immer zur Startseite), keine schwebende Leiste unten, z. B. beim Bewerten, wo unten „Speichern" sitzt. */
 export function Geruest({ route, children, ohneNavigation = false }: { route: string; children: ComponentChildren; ohneNavigation?: boolean }) {
-  const darf = useMeineAnzahl() > 0; // Sync-Status erst zeigen, wenn von diesem Gerät etwas erfasst wurde
+  const meineAnzahl = useMeineAnzahl();
+  const darf = meineAnzahl > 0; // Sync-Status erst zeigen, wenn von diesem Gerät etwas erfasst wurde
   const breit = useMedia('(min-width: 900px)');
   const seitenleiste = breit && useMenue() === 'seitenleiste';
   // Höhe der Kopfzeile als Variable (--kopf-h): Vollbild-Blätter wie „Dein Ticket“ beginnen darunter, die Kopfzeile bleibt sichtbar.
@@ -68,8 +69,15 @@ export function Geruest({ route, children, ohneNavigation = false }: { route: st
             {breit && <ThemeKnopf />}
             {/* Wer schon bewertet hat, kommt von überall mit einem Tipp zu seinen Bewertungen. Am Telefon ersetzt das Symbol die Hilfe (die steht unter „Mehr“). */}
             {darf && (
-              <a class={ICONKNOPF} href="#/meine" aria-label={t('Meine Bewertungen')} aria-current={route === 'meine' ? 'page' : undefined} title={t('Meine Bewertungen')}>
-                <Symbol name="rangliste" groesse={20} />
+              <a
+                class="glas inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-gold-300 no-underline transition duration-200 hover:shadow-glut"
+                href="#/meine"
+                aria-label={t('Meine Bewertungen')}
+                aria-current={route === 'meine' ? 'page' : undefined}
+                title={t('Meine Bewertungen')}
+              >
+                <Symbol name="stern" groesse={18} />
+                <b class="font-display text-lg leading-none tracking-wide">{meineAnzahl}</b>
               </a>
             )}
             {(!darf || breit) && (

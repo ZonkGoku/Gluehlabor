@@ -27,7 +27,7 @@ import { SorteIcon } from './nacht/SorteIcon';
 import { TAGS } from '../lib/tags';
 import { ANKER, MARKTLISTE, MARKT_ZUSATZ } from './stammdaten';
 import { euro, probeNr, sterneText } from '../lib/format';
-import { DEFAULT_GEWICHTE, KRITERIEN, leereNoten, SORTEN, type Eintrag, type Kriterium, type Sorte } from '../lib/modell';
+import { DEFAULT_GEWICHTE, KRITERIEN, leereNoten, type Eintrag, type Kriterium, type Sorte } from '../lib/modell';
 import { bewerte } from '../lib/scoring';
 import { berechnePreisLeistung, MENGEN, PREIS_MAX, PREIS_MIN, referenzPreis, vergleichbar } from '../lib/preisleistung';
 import { useLive } from './hooks';
@@ -52,10 +52,9 @@ const SORTE_LABEL: Record<Sorte, string> = {
   alkoholfrei: 'Alkoholfrei',
   sonstiges: 'Sonstiges',
 };
-/** Entwurfsstand: vier Varianten der Sortenwahl (?sorte=a|b|c|d im Link), danach bleibt eine. */
+/** Sortenwahl: die drei häufigsten groß, die übrigen hinter „Andere Sorte“. */
 function SortenWahl({ e, setze }: { e: Entwurf; setze: (x: Sorte) => void }) {
-  const v = /sorte=([a-d])/.exec(location.hash)?.[1] ?? 'a';
-  const [mehr, setMehr] = useState(false);
+  const [mehr, setMehr] = useState(() => e.sorte !== undefined && !['rot', 'weiss', 'alkoholfrei'].includes(e.sorte));
   const kopf = <p class="mt-1 text-sm font-semibold text-eis">{t('Welche Sorte?')} <span class="font-normal text-dunst">({t('freiwillig')})</span></p>;
   const knopf = (x: Sorte, klasse: string, mitBild = true, bildGr = 36) => (
     <button type="button" role="radio" aria-checked={e.sorte === x} class={`${klasse} !bg-transparent ${e.sorte === x ? '!border-[var(--nm-stern)] !bg-[rgb(255_200_87/0.16)] shadow-[inset_0_0_0_2px_var(--nm-stern)]' : ''}`} onClick={() => setze(x)}>
@@ -64,24 +63,12 @@ function SortenWahl({ e, setze }: { e: Entwurf; setze: (x: Sorte) => void }) {
     </button>
   );
   const kachel = 'sorte-k flex min-h-[72px] flex-col items-center justify-center gap-1 rounded-2xl border-2 border-[var(--nm-bedienung)] px-1 text-xs font-semibold text-eis';
-  const chip = 'sorte-k inline-flex min-h-[44px] items-center rounded-full border-2 border-[var(--nm-bedienung)] px-4 text-sm font-semibold text-eis';
   return (
     <div class="mb-2" role="radiogroup" aria-label={t('Sorte')}>
       {kopf}
-      {v === 'a' && <div class="mt-2 grid grid-cols-4 gap-2">{SORTEN.map((x) => knopf(x, kachel))}</div>}
-      {v === 'b' && <div class="mt-2 flex flex-wrap gap-2">{SORTEN.map((x) => knopf(x, chip, false))}</div>}
-      {v === 'c' && (
-        <div class="mt-2 flex flex-wrap gap-2">
-          {SORTEN.map((x) => knopf(x, `${chip} gap-2 !pl-2`, true, 28))}
-        </div>
-      )}
-      {v === 'd' && (
-        <>
           <div class="mt-2 grid grid-cols-3 gap-2">{(['rot', 'weiss', 'alkoholfrei'] as Sorte[]).map((x) => knopf(x, kachel))}</div>
           <button type="button" class="mt-1 min-h-[44px] !bg-transparent px-1 text-sm font-semibold text-gold-300 underline" onClick={() => setMehr(!mehr)}>{mehr ? t('Weniger') : t('Andere Sorte')}</button>
           {mehr && <div class="grid grid-cols-4 gap-2">{(['kirsch', 'winzer', 'feuerzangen', 'sonstiges'] as Sorte[]).map((x) => knopf(x, kachel))}</div>}
-        </>
-      )}
     </div>
   );
 }
