@@ -4,7 +4,8 @@ import { setzeName, db } from '../daten/db';
 import { entwurfHatInhalt, leseEntwurf, schreibeEntwurf, type Entwurf } from '../daten/entwurf';
 import { synchronisiere } from '../daten/sync';
 import { leseBesuch } from '../lib/besuch';
-import { anzeigeName, pruefeName } from '../lib/community';
+import { pruefeName } from '../lib/community';
+import { raterAnzeige } from './bausteine';
 import { leereNoten } from '../lib/modell';
 import { useName } from './daten';
 import { useLive } from './hooks';
@@ -89,7 +90,7 @@ export function Mitbewerten() {
 
       {mitDabei.length > 0 && (
         <p class="fokus-hinweis">
-          <b>{t('Schon dabei:')}</b> {mitDabei.map((e) => anzeigeName(e)).join(', ')}
+          <b>{t('Schon dabei:')}</b> {mitDabei.map((e) => raterAnzeige(e)).join(', ')}
         </p>
       )}
 

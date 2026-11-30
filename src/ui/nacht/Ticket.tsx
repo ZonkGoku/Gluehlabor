@@ -3,11 +3,11 @@
 import type { ComponentChildren } from 'preact';
 import { useMemo, useState } from 'preact/hooks';
 import type { Zeile } from '../../lib/auswertung';
-import { anzeigeName, istPruefstelle } from '../../lib/community';
+import { istPruefstelle } from '../../lib/community';
 import { sterneText } from '../../lib/format';
 import { sterne1 } from '../../lib/scoring';
 import { Sterne } from './SterneWert';
-import { UrteilPill } from '../bausteine';
+import { raterAnzeige, UrteilPill } from '../bausteine';
 import { DealMarke } from './DealMarke';
 import { PruefSiegel } from './PruefSiegel';
 import { Symbol } from '../Symbol';
@@ -224,7 +224,7 @@ export function TopKarte({ zeile, ort, titel, hinweis, klein = false, klasse, oh
             <div class="etikett truncate whitespace-nowrap !text-[11px] !tracking-[0.12em]">
               {e.saison} · #{kurzId(e.id)}
             </div>
-            <div class="truncate text-xs text-dunst">{von ?? (pruef ? t('von David & Philip') : t('bewertet von {name}', { name: anzeigeName(e) }))}</div>
+            <div class="truncate text-xs text-dunst">{von ?? t('bewertet von {name}', { name: raterAnzeige(e) })}</div>
           </div>
           <button
             type="button"

@@ -1,4 +1,5 @@
 // Kleine, wiederverwendete Anzeigebausteine. Keine Rechenlogik.
+import { anzeigeName, istPruefstelle } from '../lib/community';
 import type { Urteil } from '../lib/scoring';
 import { MARKE } from '../marke';
 import type { SaisonWahl } from './daten';
@@ -33,6 +34,13 @@ export function UrteilPill({ urteil, nurBild = false }: { urteil: Urteil | null;
       {!nurBild && t(urteil)}
     </span>
   );
+}
+
+/** Wer die Bewertung abgegeben hat: der Name; bei der Prüfstelle „Prüfstelle · Name“ (z. B. „Prüfstelle · David“), bei den alten Bestandsdaten ohne Namen „David & Philip“. */
+export function raterAnzeige(e: { name?: string; pruefstelle?: boolean; sync?: string }): string {
+  if (!istPruefstelle(e)) return anzeigeName(e);
+  const n = e.name?.trim();
+  return n ? `${t('Prüfstelle')} · ${n}` : 'David & Philip';
 }
 
 export function Notenbalken({ wert }: { wert: number | null }) {

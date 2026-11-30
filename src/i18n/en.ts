@@ -1155,4 +1155,5 @@ export const EN: Record<string, string> = {
   "Ungültiges Schlagwort.": "Invalid tag.",
   "Version": "Version",
   "Gerät": "Device",
+  "zuletzt": "latest",
 };

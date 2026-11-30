@@ -3,7 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { db } from '../daten/db';
 import { synchronisiere } from '../daten/sync';
 import { besuchsLink, type Besuch } from '../lib/besuch';
-import { anzeigeName, istPruefstelle } from '../lib/community';
+import { raterAnzeige } from './bausteine';
 import { MARKE } from '../marke';
 import { useLive } from './hooks';
 import { Qr } from './Qr';
@@ -39,7 +39,7 @@ export function TeilenBlock({ besuch }: { besuch: Besuch }) {
       window.prompt?.(t('Link kopieren'), link);
     }
   };
-  const namen = [...new Set(mitDabei.map((e) => (istPruefstelle(e) ? t('Prüfstelle') : anzeigeName(e))))];
+  const namen = [...new Set(mitDabei.map((e) => raterAnzeige(e)))];
 
   return (
     <div class="grid justify-items-center gap-3 text-center">

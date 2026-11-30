@@ -6,7 +6,7 @@ import { fotoAdresse } from '../daten/fotos';
 import { aendereStand, entferne, entzieheZugang, fehlerText, ladeMeldungen, loescheGeraet, sperreGeraet, verstecke, versteckeFoto, verwirfMeldung, type Meldung } from '../daten/moderation';
 import { MELDEGRUENDE } from '../daten/sync';
 import { useEintraege, useGeraetId } from './daten';
-import { anzeigeName, istPruefstelle } from '../lib/community';
+import { raterAnzeige } from './bausteine';
 import { findeDubletten, type Dublette } from '../lib/dubletten';
 import { AdminStaende } from './AdminStaende';
 import { GewichteEditor } from './GewichteEditor';
@@ -250,7 +250,7 @@ export function Moderation() {
       {ansicht === 'doppelte' && (
         <>
       {(() => {
-        const namen = (st: Dublette['von']) => [...new Set(st.bewertungen.map((e) => (istPruefstelle(e) ? t('Prüfstelle') : anzeigeName(e))))].join(', ');
+        const namen = (st: Dublette['von']) => [...new Set(st.bewertungen.map((e) => raterAnzeige(e)))].join(', ');
         const fuehrZusammen = (von: Dublette['von'], nach: Dublette['von']) =>
           confirm(t('„{a}" ({n} Bewertungen) in „{b}" zusammenführen? Wer bewertet hat, bleibt an jeder Bewertung erhalten.', { a: von.stand, n: von.bewertungen.length, b: nach.stand })) &&
           void tu(() => aendereStand(von.bewertungen.map((e) => e.id), nach.stand, nach.markt, nach.stadt ?? ''), 'Zusammengeführt.');
@@ -325,7 +325,7 @@ export function Moderation() {
                       <span class="min-w-0 flex-1">
                         <span class="block truncate font-semibold text-eis">{e.stand}</span>
                         <span class="block truncate text-xs text-dunst">
-                          {[ortText(MARKTLISTE, e), datumKurz(e.datum) ?? t('Saison {s}', { s: e.saison }), istPruefstelle(e) ? t('Prüfstelle') : anzeigeName(e)].filter(Boolean).join(' · ')}
+                          {[ortText(MARKTLISTE, e), datumKurz(e.datum) ?? t('Saison {s}', { s: e.saison }), raterAnzeige(e)].filter(Boolean).join(' · ')}
                         </span>
                       </span>
                       <span class="font-display text-xl text-gold-300">{sterneText(bewerte(e.noten, gewichte).gesamt)}</span>

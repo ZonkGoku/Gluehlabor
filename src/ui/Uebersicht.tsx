@@ -4,12 +4,12 @@ import { useState } from 'preact/hooks';
 import { abendDatum } from '../lib/abend';
 import { filtere } from '../lib/auswertung';
 import { ortText, staedte } from '../lib/orte';
-import { abend, neuesteBecher } from '../lib/startseite';
+import { abend, neuesteBecher, zuletztBewertet } from '../lib/startseite';
 import { bewerte } from '../lib/scoring';
-import { Betreiber } from './bausteine';
+import { Betreiber, raterAnzeige } from './bausteine';
 import { setzeName } from '../daten/db';
 import { synchronisiere } from '../daten/sync';
-import { anzeigeName, istPruefstelle, pruefeName } from '../lib/community';
+import { pruefeName } from '../lib/community';
 import { FotoLeiste } from './Fotos';
 import { Gesamt } from './Gesamt';
 import { InstallKarte } from './InstallKarte';
@@ -19,7 +19,7 @@ import { leseZuletzt } from '../daten/zuletzt';
 import { useEinblenden } from './nacht/bewegung';
 import { SterneZeile } from './nacht/SterneWert';
 import { preisKlasse, referenzVon } from '../lib/preisklasse';
-import { StandZeile } from './nacht/StandKarten';
+import { standHref, StandZeile } from './nacht/StandKarten';
 import { baueStaende } from '../lib/staende';
 import { MARKTLISTE } from './stammdaten';
 import { Symbol } from './Symbol';
@@ -176,10 +176,12 @@ export function Uebersicht() {
     1,
   )[0];
   // „Gerade bewertet": nur echte Bewertungen von Leuten, nicht die Bestandsdaten von 2025
-  const neueste = neuesteBecher(
+  // Jeder Stand nur einmal, der zuletzt bewertete zuerst (nicht dreimal derselbe Stand untereinander)
+  const neueste = zuletztBewertet(
     alle.filter((e) => e.sync !== 'bestand' && !e.id.startsWith('import-')),
+    MARKTLISTE,
     3,
-  );
+  ).map((g) => ({ ...g, stand: baueStaende(g.eintraege, MARKTLISTE, gewichte)[0] }));
 
   return (
     <div class="nm">
@@ -241,24 +243,27 @@ export function Uebersicht() {
               {t('Gerade bewertet')}
             </h2>
             <ul class="space-y-2">
-              {neueste.map((e) => (
+              {neueste.map(({ letzte: e, eintraege: bew, stand }) => {
+                const raterNamen = [...new Set(bew.map((b) => raterAnzeige(b)))];
+                return (
                 <li>
                   <a
-                    href={`#/becher/${encodeURIComponent(e.id)}`}
+                    href={stand ? standHref(stand) : `#/becher/${encodeURIComponent(e.id)}`}
                     class="flex items-center gap-3 rounded-2xl border border-rand bg-flaeche px-3.5 py-3 text-eis no-underline transition hover:border-[var(--nm-rand-stark)] hover:bg-flaeche-hover"
                   >
                     <span class="min-w-0 flex-1">
                       <span class="block truncate text-[17px] font-semibold">{e.stand}</span>
                       <span class="mt-1 block text-sm">
-                        <SterneZeile wert={bewerte(e.noten, gewichte).gesamt} />
+                        <SterneZeile wert={stand ? stand.wert.gesamt : bewerte(e.noten, gewichte).gesamt} anzahl={bew.length} />
                       </span>
                       <span class="block truncate text-sm text-dunst">
-                        {[ortText(MARKTLISTE, e), istPruefstelle(e) ? t('Prüfstelle') : anzeigeName(e)].filter(Boolean).join(' · ')}
+                        {[ortText(MARKTLISTE, e), `${t('zuletzt')} ${raterNamen[0]}${raterNamen.length > 1 ? ` +${raterNamen.length - 1}` : ''}`].filter(Boolean).join(' · ')}
                       </span>
                     </span>
                   </a>
                 </li>
-              ))}
+                );
+              })}
             </ul>
           </section>
         )}

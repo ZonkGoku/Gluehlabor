@@ -224,6 +224,8 @@ Vorschläge sind **sichtbar markiert, nie stillschweigend gespeichert** (`lib/ei
 
 - **Kleine Symbole in Panels und Überschriften** (`ui/nacht/KopfIcon.tsx`, Wunsch von Philip „damit man besser sieht, wo man ist“): Erfassen (Stand: Pin, Preis: Euro, Sterne: Stern, Mehr Angaben: Tag), Kacheln auf „Entdecken“ (`Kachel icon=…`: Karte, Top Deals, Preise, Saisonverlauf), Stand-Seite (Prüfstelle: Siegel, Community: Leute, Preis-Leistung: Euro), Startseite (Bisher bewertet, Die Besten, Gerade bewertet, Fotos), Meine Bewertungen, Abzeichen/Stempel, Detail (Protokoll, Kriterien), Rennen, Ich. Neue Symbole in `Symbol.tsx`: `euro`, `stern`, `tag`, `leute`, `siegel`. Bei neuen Panels gleich ein Symbol vor den Titel setzen.
 
+- **„Gerade bewertet“ gruppiert pro Stand** (`zuletztBewertet` in `lib/startseite.ts`): jeder Stand nur einmal, der zuletzt bewertete zuerst, mit Stand-Durchschnitt, Zahl der Bewertungen und „zuletzt Miro +2“; Tippen öffnet die Stand-Seite. **Prüfstelle mit Namen:** `raterAnzeige` (`ui/bausteine.tsx`) zeigt bei Prüfstellen-Bewertungen „Prüfstelle · David“ (Name des Geräts), nur die alten Bestandsdaten ohne Namen „David & Philip“; überall verwenden (Start, Detail, Stand-Liste, Ticket, Teilen, Moderation, Story-Bild).
+
 ## Scoring-Regeln (verbindlich, siehe Tests in src/lib/scoring.test.ts)
 
 - Noten: Ganzzahl 1..10 oder `null`. **`null` fällt aus Zähler UND Nenner, zählt nie als 0.**

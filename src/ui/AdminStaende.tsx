@@ -3,7 +3,7 @@
 import { useState } from 'preact/hooks';
 import { aendereStand, entferne, verstecke } from '../daten/moderation';
 import type { LokalerEintrag } from '../daten/db';
-import { anzeigeName, istPruefstelle } from '../lib/community';
+import { raterAnzeige } from './bausteine';
 import { sterneText } from '../lib/format';
 import { baueStaende, type Stand } from '../lib/staende';
 import type { Gewichte } from '../lib/modell';
@@ -15,7 +15,7 @@ const FELD = 'glas w-full rounded-2xl px-3.5 py-2.5 text-base text-eis outline-n
 
 type Tu = (f: () => Promise<unknown>, ok: string | (() => string)) => Promise<void>;
 
-const raterNamen = (s: Stand<LokalerEintrag>) => [...new Set(s.bewertungen.map((e) => (istPruefstelle(e) ? t('Prüfstelle') : anzeigeName(e))))].join(', ');
+const raterNamen = (s: Stand<LokalerEintrag>) => [...new Set(s.bewertungen.map((e) => raterAnzeige(e)))].join(', ');
 
 export function AdminStaende({ alle, gewichte, tu }: { alle: readonly LokalerEintrag[]; gewichte: Gewichte; tu: Tu }) {
   const [q, setQ] = useState('');

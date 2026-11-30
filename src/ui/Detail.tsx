@@ -7,7 +7,7 @@ import { versteckeFoto } from '../daten/moderation';
 import { useLive } from './hooks';
 import { MELDEGRUENDE, meldeBecher } from '../daten/sync';
 import { ankerFuer } from '../lib/anker';
-import { anzeigeName, istPruefstelle } from '../lib/community';
+import { istPruefstelle } from '../lib/community';
 import { filtere } from '../lib/auswertung';
 import { baueStaende } from '../lib/staende';
 import { euro } from '../lib/format';
@@ -15,7 +15,7 @@ import { KRITERIEN, type Sorte } from '../lib/modell';
 import { ortText, ortTeile } from '../lib/orte';
 import { bewerte } from '../lib/scoring';
 import { kriteriumStatistik } from '../lib/statistik';
-import { datumKurz } from './bausteine';
+import { datumKurz, raterAnzeige } from './bausteine';
 import { Netzdiagramm } from './Netzdiagramm';
 import { TopKarte } from './nacht/Ticket';
 import { useEintraege, useGeraetId, useGewichte } from './daten';
@@ -75,7 +75,7 @@ export function Detail({ id }: { id: string }) {
   const rang = staendeSaison.find((s) => s.bewertungen.some((b) => b.id === e.id))?.rang ?? undefined;
   const meta = [
     ...ortTeile(MARKTLISTE, e),
-    t('von {name}', { name: istPruefstelle(e) ? 'David & Philip' : anzeigeName(e) }),
+    t('von {name}', { name: raterAnzeige(e) }),
     t('Saison {s}', { s: e.saison }),
     datumKurz(e.datum),
     e.becherNr !== undefined && t('{n}. Becher des Abends', { n: e.becherNr }),

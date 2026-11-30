@@ -2,6 +2,7 @@
 // Gezeichnet wird direkt auf einer Canvas statt per Bildschirmfoto: gleiche Qualität auf jedem Gerät, keine zusätzliche Bibliothek.
 import type { Zeile } from '../../lib/auswertung';
 import { anzeigeName, istPruefstelle } from '../../lib/community';
+import { t } from '../../i18n';
 import { sterneText } from '../../lib/format';
 import { qrModule } from './qr';
 import { kurzId } from './Ticket';
@@ -65,7 +66,7 @@ export function kartenDaten(z: Zeile, ort: string, link: string, titel?: string,
     pruefstelle: pruef,
     saison: z.eintrag.saison,
     id: z.eintrag.id,
-    von: stand ? (stand.von ?? stand.stempel) : pruef ? 'David & Philip' : anzeigeName(z.eintrag),
+    von: stand ? (stand.von ?? stand.stempel) : pruef ? (z.eintrag.name?.trim() ? `${t('Prüfstelle')} · ${z.eintrag.name.trim()}` : 'David & Philip') : anzeigeName(z.eintrag),
     stempel: stand?.stempel,
     link,
     geprueft: stand?.geprueft === true || (!stand && pruef),

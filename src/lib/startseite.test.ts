@@ -6,7 +6,7 @@ import { KARTE_BREITE, KARTE_HOEHE, kartenPunkte, koordinatenVon, projiziere, um
 import staedteKarte from '../../data/staedte.json';
 import { DEFAULT_GEWICHTE, leereNoten, type Eintrag } from './modell';
 import type { MarktListe } from './orte';
-import { abend, gesamtZahlen, kennzahlen, neuesteBecher, saisonStatus, saisonVerlauf, standardSaison } from './startseite';
+import { abend, gesamtZahlen, zuletztBewertet, kennzahlen, neuesteBecher, saisonStatus, saisonVerlauf, standardSaison } from './startseite';
 
 const bestand = importiereCsv(readFileSync(resolve(process.cwd(), 'data/gluehwein-2025.csv'), 'utf8'));
 const orte: Koordinaten = JSON.parse(readFileSync(resolve(process.cwd(), 'data/staedte.json'), 'utf8'));
@@ -216,5 +216,20 @@ describe('gesamtZahlen', () => {
       mk('g4', 2026, '2026-11-22', 5, { stand: 'Punsch', markt: 'Sonstiger', stadt: 'Fürth' }),
     ];
     expect(gesamtZahlen(e, liste)).toEqual({ staende: 3, maerkte: 1, staedte: 2, bewertungen: 4 });
+  });
+});
+
+describe('zuletztBewertet', () => {
+  const liste: MarktListe = JSON.parse(readFileSync(resolve(process.cwd(), 'data/maerkte.json'), 'utf8'));
+  const x = (id: string, stand: string, t: number, name = 'A') => mk(id, 2026, '2026-11-20', 6, { stand, stadt: 'Hamburg', markt: 'Sonstiger', erstelltAm: t, name });
+  it('jeder Stand einmal, der zuletzt bewertete zuerst, mit allen Bewertungen', () => {
+    const r = zuletztBewertet([x('a', 'Winterwald', 100, 'Miro'), x('b', 'Winterwald', 300, 'Sto'), x('c', 'Hütte', 200), x('d', 'WINTERWALD!', 50, 'Liobic')], liste, 5);
+    expect(r.map((g) => g.letzte.stand)).toEqual(['Winterwald', 'Hütte']);
+    expect(r[0].eintraege.map((e) => e.name)).toEqual(['Sto', 'Miro', 'Liobic']);
+    expect(r[0].letzte.id).toBe('b');
+  });
+  it('höchstens n Stände', () => {
+    const r = zuletztBewertet([x('a', 'A', 1), x('b', 'B', 2), x('c', 'C', 3)], liste, 2);
+    expect(r.map((g) => g.letzte.stand)).toEqual(['C', 'B']);
   });
 });

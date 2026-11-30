@@ -158,3 +158,22 @@ export function gesamtZahlen(eintraege: readonly Eintrag[], liste: MarktListe): 
   }
   return { staende: staende.size, maerkte: maerkte.size, staedte: staedte.size, bewertungen: eintraege.length };
 }
+
+export interface StandGruppe<T extends Eintrag> {
+  /** Alle Bewertungen dieses Stands, die neueste zuerst */
+  eintraege: T[];
+  /** Die zuletzt abgegebene Bewertung */
+  letzte: T;
+}
+
+/** „Gerade bewertet": jeder Stand nur einmal (Stand + Stadt), der zuletzt bewertete zuerst, höchstens `n` Stände. */
+export function zuletztBewertet<T extends Eintrag>(eintraege: readonly T[], liste: MarktListe, n: number): StandGruppe<T>[] {
+  const gruppen = new Map<string, T[]>();
+  for (const e of [...eintraege].sort((a, b) => b.erstelltAm - a.erstelltAm)) {
+    const id = standIdent({ stand: e.stand, stadt: stadtVon(liste, e) ?? null });
+    const g = gruppen.get(id);
+    if (g) g.push(e);
+    else gruppen.set(id, [e]);
+  }
+  return [...gruppen.values()].slice(0, n).map((g) => ({ eintraege: g, letzte: g[0] }));
+}

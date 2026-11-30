@@ -5,13 +5,13 @@ import { HAT_SERVER } from '../daten/config';
 import { entwurfHatInhalt, leseEntwurf, schreibeEntwurf } from '../daten/entwurf';
 import { wiederholeBecher } from '../daten/wiederholen';
 import { leseEinstellung, type LokalerEintrag } from '../daten/db';
-import { anzeigeName, istPruefstelle } from '../lib/community';
+import { istPruefstelle } from '../lib/community';
 import { euro, sterneText } from '../lib/format';
 import { KRITERIEN, leereNoten } from '../lib/modell';
 import { ortText } from '../lib/orte';
 import { bewerte, urteil } from '../lib/scoring';
 import { baueStaende, kriterienMittel, MIN_BEWERTUNGEN, type Stand } from '../lib/staende';
-import { datumKurz, UrteilPill } from './bausteine';
+import { datumKurz, raterAnzeige, UrteilPill } from './bausteine';
 import { useEintraege, useGeraetId, useGewichte } from './daten';
 import { useAktuell, useLive } from './hooks';
 import { Kachel } from './nacht/Kachel';
@@ -213,7 +213,7 @@ export function StandSeite({ id }: { id: string }) {
               <a href={`#/becher/${encodeURIComponent(e.id)}`} class="flex items-center gap-3 text-eis no-underline">
                 <span class="min-w-0 flex-1">
                   <span class="flex items-center gap-2 font-semibold">
-                    <span class="truncate">{pruef && !e.name ? 'David & Philip' : anzeigeName(e)}</span>
+                    <span class="truncate">{raterAnzeige(e)}</span>
                     {pruef && <span class="shrink-0 whitespace-nowrap rounded-md border border-gold-400/70 px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.16em] text-gold-300">{t('Prüfstelle')}</span>}
                   </span>
                   <span class="block truncate text-xs text-dunst">
