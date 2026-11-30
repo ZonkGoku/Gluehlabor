@@ -487,11 +487,11 @@ export function RennenSeite({ id }: { id: string }) {
             <span class="grid size-8 shrink-0 place-items-center rounded-full font-display text-lg text-[#1a1020]" style={{ background: farbeVon(b.farbe) }}>
               {b.platz}
             </span>
-            <b class="min-w-0 flex-1 truncate text-[17px] text-eis">
-              {b.kamel}
-              {b.geraet === ich && <span class="ml-2 rounded-full border border-gold-300 px-2 py-0.5 text-xs font-normal text-gold-300">{t('du')}</span>}
-              {!stand.vorbei && b.platz === 1 && b.schritte > 0 && <span class="ml-2 rounded-full bg-[var(--nm-stern)] px-2 py-0.5 text-xs font-normal text-[#1a1020]">{t('vorn')}</span>}
-            </b>
+            <span class="flex min-w-0 flex-1 items-center gap-2">
+              <b class="min-w-0 truncate text-[17px] text-eis">{b.kamel}</b>
+              {b.geraet === ich && <span class="inline-flex !min-h-0 shrink-0 items-center rounded-full border border-gold-300 px-2.5 py-0.5 text-xs leading-4 text-gold-300">{t('du')}</span>}
+              {!stand.vorbei && b.platz === 1 && b.schritte > 0 && <span class="inline-flex !min-h-0 shrink-0 items-center rounded-full border border-[var(--nm-stern)] bg-[var(--nm-stern)] px-2.5 py-0.5 text-xs font-semibold leading-4 text-[#1a1020]">{t('vorn')}</span>}
+            </span>
             <span class="font-mono text-sm text-dunst">
               {b.schritte}/{d.rennen.ziel}
             </span>
