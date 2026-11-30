@@ -41,10 +41,9 @@ export function SorteIcon({ sorte, groesse = 36 }: { sorte: Sorte; groesse?: num
         </>
       )}
       {sorte === 'alkoholfrei' && (
-        <>
-          <circle cx="15.5" cy="19.5" r="5" fill="none" stroke="#fff" stroke-width="2" />
-          <path d="M12 23l7-7" stroke="#fff" stroke-width="2" fill="none" />
-        </>
+        <text x="15.5" y="21.3" text-anchor="middle" font-size="6" font-weight="800" font-family="IBM Plex Sans, Arial, sans-serif" fill="#fff" stroke="#14532d" stroke-width="0.5" paint-order="stroke">
+          0,0%
+        </text>
       )}
       {sorte === 'sonstiges' && <path d="M12.8 17.8a2.9 2.9 0 1 1 4 2.7c-.8.4-1.3 1-1.3 1.8M15.5 25h.01" fill="none" stroke="#fff" stroke-width="2.2" />}
     </svg>
