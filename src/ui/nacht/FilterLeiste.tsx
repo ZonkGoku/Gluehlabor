@@ -51,7 +51,7 @@ const ZEILE = (an: boolean) =>
   `flex min-h-[48px] w-full items-center justify-between rounded-2xl px-4 text-left text-base ${an ? 'bg-[rgb(255_200_87/0.16)] font-semibold text-gold-300' : 'text-eis'}`;
 
 export function FilterLeiste(p: FilterProps) {
-  const v = /filter=([abc])/.exec(location.hash)?.[1] ?? 'a';
+  const v = /filter=([abcd])/.exec(location.hash)?.[1] ?? 'd';
   const [blatt, setBlatt] = useState<null | 'stadt' | 'sort' | 'filter'>(null);
   const [suchOffen, setSuchOffen] = useState(false);
   const aktive = [
@@ -86,7 +86,18 @@ export function FilterLeiste(p: FilterProps) {
       onInput={(e) => p.setSuche((e.target as HTMLInputElement).value)}
     />
   );
-  const kopf = (
+  const kopf = v === 'd' ? (
+    <div class="mb-1 mt-1 flex items-center justify-between gap-3">
+      <div class="flex min-w-0 items-baseline gap-3">
+        <h1 class="font-display text-[32px] uppercase leading-none tracking-wide text-eis">{t('Rangliste')}</h1>
+        <span class="truncate font-mono text-[11px] uppercase tracking-wider text-gold-300">{p.kopfzeile.split(' · ')[0]}</span>
+      </div>
+      <span class="flex shrink-0 gap-1">
+        <a href="#/entdecken" aria-label={t('Karte und Zahlen')} class="grid size-11 place-items-center rounded-full text-gold-300"><Symbol name="uebersicht" groesse={20} /></a>
+        <a href="#/fotos" aria-label={t('Fotos')} class="grid size-11 place-items-center rounded-full text-gold-300"><Symbol name="kamera" groesse={20} /></a>
+      </span>
+    </div>
+  ) : (
     <div class="mb-3 mt-2 flex items-end justify-between gap-3">
       <div class="min-w-0">
         <p class="etikett !text-gold-300">{p.kopfzeile}</p>
@@ -143,6 +154,22 @@ export function FilterLeiste(p: FilterProps) {
           {filterKnopf}
         </div>
       )}
+      {v === 'd' && (
+        <div class="sticky top-[var(--kopf-h,64px)] z-20 -mx-4 flex items-center gap-2 bg-[rgb(7_11_26/0.9)] px-4 py-2 backdrop-blur-xl">
+          <button type="button" class={`${PILLE} !px-3`} aria-label={t('Stand suchen')} aria-expanded={suchOffen} onClick={() => setSuchOffen(!suchOffen)}>
+            <Symbol name="lupe" groesse={18} />
+          </button>
+          <button type="button" class={`${PILLE} min-w-0 flex-1 justify-center !px-3`} onClick={() => setBlatt('stadt')}>
+            <Symbol name="pin" groesse={16} /> <span class="truncate">{p.stadt === 'alle' ? t('Deutschland') : p.stadt}</span> <span class="rotate-90 text-dunst"><Symbol name="pfeil" groesse={12} /></span>
+          </button>
+          {sortKnopf}
+          <button type="button" class={`${PILLE} !px-3`} aria-label={t('Filter')} onClick={() => setBlatt('filter')}>
+            <Symbol name="einstellungen" groesse={18} />
+            {aktive.length > 0 && <span class="rounded-full bg-gold-400 px-1.5 font-mono text-xs text-[#1a1020]">{aktive.length}</span>}
+          </button>
+        </div>
+      )}
+      {v === 'd' && suchOffen && <div class="mt-1">{suchfeld()}</div>}
       {v === 'c' && <div class="mt-1">{suchfeld()}</div>}
       {chipsAktiv}
 
