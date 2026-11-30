@@ -1,5 +1,5 @@
 // Bausteine des Schlittenfahrens: Schlitten, Rennbahn, Fortschrittsstreifen, Siegerpodest, Konfetti, Satz zur Lage.
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { t, tn } from '../../i18n';
 import { sichtbareBahnen, SCHLITTEN_FARBEN, type Bahn, type Lage } from '../../lib/rennen';
 import { FahrzeugBild } from './FahrzeugBild';
@@ -42,20 +42,7 @@ export function Rennbahn({ bahnen, ich }: { bahnen: Bahn[]; ich: string | null }
           const x = X0 + b.anteil * (X1 - X0 - SCHLITTEN_B);
           const ichBin = b.geraet === ich;
           return (
-            <g>
-              <rect x={X0 - 10} y={y + 3} width={X1 - X0 + 34} height={bahnH - 6} rx="14" fill="currentColor" opacity={ichBin ? 0.14 : 0.07} />
-              <path d={`M${X0} ${y + bahnH - 11}H${X1 + 10}`} stroke="currentColor" opacity="0.25" stroke-dasharray="3 6" stroke-linecap="round" fill="none" />
-              <text x={X0 - 6} y={y + 15} font-size="11" fill="currentColor" opacity={ichBin ? 1 : 0.7} font-family="var(--mono)" font-weight={ichBin ? 700 : 400}>
-                {b.platz}. {b.kamel}
-              </text>
-              <g class="kamel-lauf" style={{ transform: `translate(${bereit ? x : X0}px, ${y + (bahnH > 50 ? 15 : 10)}px)` }}>
-                <g class={b.platz === 1 && b.schritte > 0 ? 'kamel-wippen' : ''}>
-                  <g transform={bahnH > 50 ? 'scale(1.15)' : 'scale(0.95)'}>
-                    <FahrzeugBild farbe={farbeVon(b.farbe)} fahrzeug={b.fahrzeug} gesicht={ichBin ? gesicht : null} avatar={b.avatar} />
-                  </g>
-                </g>
-              </g>
-            </g>
+            <Spur key={b.geraet} b={b} x={x} y={y} bahnH={bahnH} bereit={bereit} ichBin={ichBin} gesicht={ichBin ? gesicht : null} index={i} />
           );
         })}
         {/* Ziel: Zielflagge aus zwei Reihen Karos */}
@@ -73,6 +60,49 @@ export function Rennbahn({ bahnen, ich }: { bahnen: Bahn[]; ich: string | null }
       </svg>
       {rest > 0 && <p class="m-0 mt-1 text-center text-sm text-dunst">{tn(rest, '… und {n} weiterer Schlitten', '… und {n} weitere Schlitten')}</p>}
     </section>
+  );
+}
+
+/** Eine Bahn. Wenn der Schlitten einen Schritt weiterkommt, rollt er mit Schwung nach vorn: Er lehnt sich vor, Fahrtstreifen und ein „+1“ bleiben hinter ihm zurück. */
+function Spur({ b, x, y, bahnH, bereit, ichBin, gesicht, index }: { b: Bahn; x: number; y: number; bahnH: number; bereit: boolean; ichBin: boolean; gesicht: string | null; index: number }) {
+  const vor = useRef(b.schritte);
+  const [ruck, setRuck] = useState(0);
+  const [angefahren, setAngefahren] = useState(false);
+  useEffect(() => {
+    if (b.schritte > vor.current) setRuck((r) => r + 1);
+    vor.current = b.schritte;
+  }, [b.schritte]);
+  // Beim ersten Zeichnen fahren die Schlitten nacheinander los, danach sofort bei jeder Änderung
+  useEffect(() => {
+    const timer = setTimeout(() => setAngefahren(true), 2200);
+    return () => clearTimeout(timer);
+  }, []);
+  const lauf = bahnH > 50 ? 15 : 10;
+  return (
+    <g>
+      <rect x={X0 - 10} y={y + 3} width={X1 - X0 + 34} height={bahnH - 6} rx="14" fill="currentColor" opacity={ichBin ? 0.14 : 0.07} />
+      <path d={`M${X0} ${y + bahnH - 11}H${X1 + 10}`} stroke="currentColor" opacity="0.25" stroke-dasharray="3 6" stroke-linecap="round" fill="none" />
+      <text x={X0 - 6} y={y + 15} font-size="11" fill="currentColor" opacity={ichBin ? 1 : 0.7} font-family="var(--mono)" font-weight={ichBin ? 700 : 400}>
+        {b.platz}. {b.kamel}
+      </text>
+      <g class="kamel-lauf" style={{ transform: `translate(${bereit ? x : X0}px, ${y + lauf}px)`, transitionDelay: angefahren ? '0ms' : `${index * 140}ms` }}>
+        {ruck > 0 && (
+          <g key={`z${ruck}`} class="schlitten-zug" aria-hidden="true">
+            {[8, 17, 26].map((dy, k) => (
+              <line x1={-4 - k * 3} y1={dy} x2={-16 - k * 5} y2={dy} stroke="currentColor" stroke-width="2" stroke-linecap="round" style={{ animationDelay: `${k * 60}ms` }} />
+            ))}
+            <text x="14" y="-3" font-size="12" font-weight="700" fill="#ffc857" font-family="var(--mono)" class="schlitten-plus">+1</text>
+          </g>
+        )}
+        <g key={`l${ruck}`} class={ruck > 0 ? 'schlitten-lehnen' : ''}>
+          <g class={b.platz === 1 && b.schritte > 0 ? 'kamel-wippen' : ''}>
+            <g transform={bahnH > 50 ? 'scale(1.15)' : 'scale(0.95)'}>
+              <FahrzeugBild farbe={farbeVon(b.farbe)} fahrzeug={b.fahrzeug} gesicht={gesicht} avatar={b.avatar} />
+            </g>
+          </g>
+        </g>
+      </g>
+    </g>
   );
 }
 

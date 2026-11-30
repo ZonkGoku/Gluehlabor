@@ -22,6 +22,7 @@ import { useEintraege, useGeraetId, useName } from './daten';
 import { useLive } from './hooks';
 import { Qr } from './Qr';
 import { teileRennenBild } from './nacht/rennenBild';
+import { SiegerBanner } from './schlitten/RennenAbzeichen';
 import { Konfetti, lageText, Rennbahn, Siegerpodest, farbeVon } from './schlitten/Bahn';
 import { AvatarBild, FahrzeugBild } from './schlitten/FahrzeugBild';
 import { KopfIcon } from './nacht/KopfIcon';
@@ -452,6 +453,7 @@ export function RennenSeite({ id }: { id: string }) {
       <a href="#/schlittenfahren" class="mb-1 inline-block min-h-[44px] py-3 text-gold-300 no-underline">
         ‹ {t('Alle Rennen')}
       </a>
+      {stand.vorbei && stand.sieger && stand.sieger.geraet === ich && <SiegerBanner />}
       <Kopf titel={titel} text={unter} />
 
       {satz && (
