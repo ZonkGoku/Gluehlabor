@@ -19,7 +19,7 @@ permissions:
   actions: write
 
 concurrency:
-  group: pages-${{ github.event_name }}
+  group: pages
   cancel-in-progress: true
 
 jobs:
@@ -44,7 +44,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm test
+      # Tests laufen im Hetzner-Workflow (gleicher Push); hier nur Typecheck und Build.
       - run: npm run build
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

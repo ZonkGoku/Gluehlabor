@@ -23,7 +23,50 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Tests und Build laufen gleichzeitig; der Upload wartet auf beide.
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_sqlite, mbstring, intl
+          tools: none
+          coverage: none
+      - run: npm ci
+      - run: npm test
+      - name: Server-Tests gegen die PHP-Fassung
+        run: API_ZIEL=php-sqlite npx vitest run worker/test/app.test.ts
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Ordner für das Webhosting bauen
+        run: npm run build:webhosting
+      - uses: actions/upload-artifact@v4
+        with:
+          name: webhosting
+          path: out/webhosting
+          include-hidden-files: true # die .htaccess gehört dazu
+          retention-days: 3
+
   deploy:
+    needs: [test, build]
     runs-on: ubuntu-latest
     env:
       FTP_SERVER: ${{ secrets.FTP_SERVER }}
@@ -38,49 +81,60 @@ jobs:
       DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
       DB_HOST: ${{ secrets.DB_HOST }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
         with:
-          ref: main
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.3'
-          extensions: pdo_sqlite, mbstring, intl
-      - run: npm ci
-      - run: npm test
-      - name: Server-Tests gegen die PHP-Fassung
-        run: API_ZIEL=php-sqlite npx vitest run worker/test/app.test.ts
-      - name: Ordner für das Webhosting bauen
-        run: npm run build:webhosting
+          name: webhosting
+          path: out/webhosting
       - name: Hochladen (FTPS)
         if: env.FTP_SERVER != '' && env.FTP_USER != '' && env.FTP_PASSWORD != ''
         run: |
-          sudo apt-get install -y lftp >/dev/null
+          which lftp >/dev/null || sudo apt-get install -y lftp >/dev/null
           lftp -u "$FTP_USER","$FTP_PASSWORD" "$FTP_SERVER" -e "
             set ftp:ssl-force true
             set ftp:ssl-protect-data true
             set ssl:verify-certificate yes
             set net:max-retries 3
             set net:timeout 30
-            mirror -R --verbose=1 --parallel=3 out/webhosting ${FTP_ORDNER:-/public_html}
+            mirror -R --verbose=1 --parallel=5 out/webhosting ${FTP_ORDNER:-/public_html}
             bye"
+
+  # Bestandsdaten und Korrekturen nur, wenn sich dafür etwas geändert hat (oder von Hand), und ohne den Upload aufzuhalten.
+  daten:
+    needs: deploy
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
+    env:
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
+      API_URL: https://gluehlabor.de
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 2
+      - name: Hat sich etwas an den Daten geändert?
+        id: geaendert
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || git diff --name-only HEAD~1 HEAD | grep -Eq '^(data/(gluehwein-2025\.csv|korrekturen\.json)|worker/scripts/)'; then
+            echo "ja=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@v4
+        if: steps.geaendert.outputs.ja == 'true' && env.FTP_SERVER != '' && env.ADMIN_TOKEN != ''
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        if: steps.geaendert.outputs.ja == 'true' && env.FTP_SERVER != '' && env.ADMIN_TOKEN != ''
       - name: Bestandsdaten einspielen (mehrfach gefahrlos)
-        if: env.FTP_SERVER != '' && env.ADMIN_TOKEN != ''
+        if: steps.geaendert.outputs.ja == 'true' && env.FTP_SERVER != '' && env.ADMIN_TOKEN != ''
         continue-on-error: true
-        env:
-          API_URL: https://gluehlabor.de
         run: npm run worker:seed
       - name: Stände zusammenführen (data/korrekturen.json, mehrfach gefahrlos)
-        if: env.FTP_SERVER != '' && env.ADMIN_TOKEN != ''
+        if: steps.geaendert.outputs.ja == 'true' && env.FTP_SERVER != '' && env.ADMIN_TOKEN != ''
         continue-on-error: true
-        env:
-          API_URL: https://gluehlabor.de
         run: npm run worker:korrekturen
-      - name: Startcheck (nur zur Information)
-        if: env.FTP_SERVER != ''
+      - name: Startcheck (nur von Hand, zur Information)
+        if: github.event_name == 'workflow_dispatch' && env.FTP_SERVER != ''
         continue-on-error: true
         env:
           VITE_API_URL: /
