@@ -6,10 +6,12 @@ import { filtere } from '../lib/auswertung';
 import { ortText, staedte } from '../lib/orte';
 import { abend, neuesteBecher, zuletztBewertet } from '../lib/startseite';
 import { bewerte } from '../lib/scoring';
-import { Betreiber, raterAnzeige } from './bausteine';
+import { Betreiber } from './bausteine';
 import { setzeName } from '../daten/db';
 import { synchronisiere } from '../daten/sync';
-import { pruefeName } from '../lib/community';
+import { anzeigeName, istPruefstelle, pruefeName } from '../lib/community';
+import { vergangen } from '../lib/format';
+import { PruefSiegel } from './nacht/PruefSiegel';
 import { FotoLeiste } from './Fotos';
 import { Gesamt } from './Gesamt';
 import { InstallKarte } from './InstallKarte';
@@ -24,7 +26,7 @@ import { baueStaende } from '../lib/staende';
 import { MARKTLISTE } from './stammdaten';
 import { Symbol } from './Symbol';
 import { KopfIcon } from './nacht/KopfIcon';
-import { t } from '../i18n';
+import { t, tn } from '../i18n';
 
 /** Ohne Namen bleiben Bewertungen auf dem Gerät: Die Frage kommt, wenn noch kein Name da ist. */
 function NameKarte() {
@@ -244,7 +246,12 @@ export function Uebersicht() {
             </h2>
             <ul class="space-y-2">
               {neueste.map(({ letzte: e, eintraege: bew, stand }) => {
-                const raterNamen = [...new Set(bew.map((b) => raterAnzeige(b)))];
+                // Wer zuletzt bewertet hat (Prüfstelle mit Siegel statt Wort), dazu „und n weitere“ und wie lange das her ist
+                const raterNamen = [...new Set(bew.map((b) => anzeigeName(b)))];
+                const weitere = raterNamen.length - 1;
+                const vor = vergangen(e.erstelltAm);
+                const vorText =
+                  vor.art === 'jetzt' ? t('gerade eben') : vor.art === 'min' ? tn(vor.n, 'vor {n} Minute', 'vor {n} Minuten') : vor.art === 'std' ? tn(vor.n, 'vor {n} Stunde', 'vor {n} Stunden') : vor.art === 'gestern' ? t('gestern') : tn(vor.n, 'vor {n} Tag', 'vor {n} Tagen');
                 return (
                 <li>
                   <a
@@ -256,8 +263,12 @@ export function Uebersicht() {
                       <span class="mt-1 block text-sm">
                         <SterneZeile wert={stand ? stand.wert.gesamt : bewerte(e.noten, gewichte).gesamt} anzahl={bew.length} />
                       </span>
-                      <span class="block truncate text-sm text-dunst">
-                        {[ortText(MARKTLISTE, e), `${t('zuletzt')} ${raterNamen[0]}${raterNamen.length > 1 ? ` +${raterNamen.length - 1}` : ''}`].filter(Boolean).join(' · ')}
+                      <span class="block truncate text-sm text-dunst">{ortText(MARKTLISTE, e)}</span>
+                      <span class="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px] text-dunst">
+                        {istPruefstelle(e) && <PruefSiegel groesse={15} />}
+                        <b class="truncate font-semibold text-eis">{istPruefstelle(e) && !e.name?.trim() ? 'David & Philip' : anzeigeName(e)}</b>
+                        {weitere > 0 && <span class="shrink-0 whitespace-nowrap">{tn(weitere, 'und {n} weitere', 'und {n} weitere')}</span>}
+                        <span class="shrink-0 whitespace-nowrap">· {vorText}</span>
                       </span>
                     </span>
                   </a>

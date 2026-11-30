@@ -226,6 +226,8 @@ Vorschläge sind **sichtbar markiert, nie stillschweigend gespeichert** (`lib/ei
 
 - **„Gerade bewertet“ gruppiert pro Stand** (`zuletztBewertet` in `lib/startseite.ts`): jeder Stand nur einmal, der zuletzt bewertete zuerst, mit Stand-Durchschnitt, Zahl der Bewertungen und „zuletzt Miro +2“; Tippen öffnet die Stand-Seite. **Prüfstelle mit Namen:** `raterAnzeige` (`ui/bausteine.tsx`) zeigt bei Prüfstellen-Bewertungen „Prüfstelle · David“ (Name des Geräts), nur die alten Bestandsdaten ohne Namen „David & Philip“; überall verwenden (Start, Detail, Stand-Liste, Ticket, Teilen, Moderation, Story-Bild).
 
+- **Dunkel ist der Standard (28.11.2026, Wunsch von Philip):** ohne eigene Wahl gilt das dunkle Design, auch bei hellem System (`darstellung.ts`, `public/theme-init.js`; nur wer „Hell“ oder „Wie System“ gewählt hat, behält das; `theme-color` im HTML ist dunkel). **Das Ticket nach dem Bewerten** (`TicketBlatt`) beginnt unter der Kopfzeile (`--kopf-h` wird in `Geruest.tsx` gemessen), die Kopfzeile bleibt sichtbar (der Himmel des Blatts ist per `translateZ` auf das Blatt begrenzt, sonst deckte er die Kopfzeile zu). **„Gerade bewertet“:** Zeile 1 Stand, Sterne mit Anzahl, Ort, dann der letzte Bewerter (Prüfstelle mit Siegel statt Wort) „und n weitere · vor 6 Minuten“ (`vergangen` in `lib/format.ts`).
+
 ## Scoring-Regeln (verbindlich, siehe Tests in src/lib/scoring.test.ts)
 
 - Noten: Ganzzahl 1..10 oder `null`. **`null` fällt aus Zähler UND Nenner, zählt nie als 0.**

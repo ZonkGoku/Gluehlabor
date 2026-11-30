@@ -28,3 +28,16 @@ export function halbSterne(note: number | null | undefined): string {
   if (note === null || note === undefined) return '–';
   return Number.isInteger(note / 2) ? String(note / 2) : (note / 2).toFixed(1);
 }
+
+export type Vergangen = { art: 'jetzt' | 'min' | 'std' | 'gestern' | 'tage'; n: number };
+
+/** Wie lange etwas her ist, grob: gerade eben, Minuten, Stunden, gestern, Tage (die Anzeige übersetzt). */
+export function vergangen(zeit: number, jetzt: number = Date.now()): Vergangen {
+  const min = Math.max(0, Math.floor((jetzt - zeit) / 60_000));
+  if (min < 2) return { art: 'jetzt', n: 0 };
+  if (min < 60) return { art: 'min', n: min };
+  const std = Math.floor(min / 60);
+  if (std < 24) return { art: 'std', n: std };
+  const tage = Math.floor(std / 24);
+  return tage === 1 ? { art: 'gestern', n: 1 } : { art: 'tage', n: tage };
+}

@@ -1,6 +1,7 @@
 // App-Gerüst „Night Market": Himmel, Inhalt und Menü. Am Telefon immer die schwebende Leiste unten; am Rechner wahlweise
 // Seitenleiste (Standard) oder dieselbe schwebende Leiste (Einstellungen oder Schalter im Kopf).
 import type { ComponentChildren } from 'preact';
+import { useEffect, useRef } from 'preact/hooks';
 import { useMedia, useMenue } from '../daten/darstellung';
 import { MARKE } from '../marke';
 import { useMeineAnzahl } from './daten';
@@ -21,6 +22,24 @@ export function Geruest({ route, children, ohneNavigation = false }: { route: st
   const darf = useMeineAnzahl() > 0; // Sync-Status erst zeigen, wenn von diesem Gerät etwas erfasst wurde
   const breit = useMedia('(min-width: 900px)');
   const seitenleiste = breit && useMenue() === 'seitenleiste';
+  // Höhe der Kopfzeile als Variable (--kopf-h): Vollbild-Blätter wie „Dein Ticket“ beginnen darunter, die Kopfzeile bleibt sichtbar.
+  const kopf = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const wurzel = document.documentElement;
+    const el = kopf.current;
+    if (!el) {
+      wurzel.style.setProperty('--kopf-h', '0px');
+      return;
+    }
+    const messen = () => wurzel.style.setProperty('--kopf-h', `${Math.round(el.getBoundingClientRect().height)}px`);
+    messen();
+    const beobachter = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(messen);
+    beobachter?.observe(el);
+    return () => {
+      beobachter?.disconnect();
+      wurzel.style.setProperty('--kopf-h', '0px');
+    };
+  }, [seitenleiste]);
   return (
     <div class={`relative min-h-dvh font-sans text-eis ${seitenleiste ? 'pl-[276px]' : ''}`}>
       <Hintergrund />
@@ -33,6 +52,7 @@ export function Geruest({ route, children, ohneNavigation = false }: { route: st
       ) : (
         <>
           <header
+            ref={kopf}
             class="nm sticky top-0 z-30 flex items-center gap-2 border-b min-[420px]:gap-3 border-rand px-4 pb-3 backdrop-blur-xl"
             style={{ paddingTop: 'calc(env(safe-area-inset-top) + 12px)', background: 'light-dark(rgb(251 246 242 / 0.88), rgb(7 11 26 / 0.86))' }}
           >

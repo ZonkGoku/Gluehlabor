@@ -1,4 +1,4 @@
-// Darstellung dieses Geräts: Theme (Auto, Hell, Dunkel) und Menü am Rechner (Seitenleiste oder schwebende Leiste).
+// Darstellung dieses Geräts: Theme (Dunkel ist der Standard; Auto = wie System, Hell) und Menü am Rechner (Seitenleiste oder schwebende Leiste).
 // Liegt in localStorage, damit es beim Start sofort bekannt ist (kein Aufblitzen, kein Springen des Layouts).
 import { useEffect, useState } from 'preact/hooks';
 
@@ -25,9 +25,10 @@ function schreibe(key: string, wert: string): void {
   }
 }
 
+// Standard ist das dunkle Design (Wunsch von Philip, 28.11.2026). Wer Hell oder „Wie System“ gewählt hat, behält das.
 let theme: Theme = ((): Theme => {
   const v = lies(KEY_THEME);
-  return v === 'hell' || v === 'dunkel' ? v : 'auto';
+  return v === 'hell' || v === 'auto' ? v : 'dunkel';
 })();
 let menue: Menue = lies(KEY_MENUE) === 'seitenleiste' ? 'seitenleiste' : 'schwebend';
 let spar: Sparmodus = ((): Sparmodus => {

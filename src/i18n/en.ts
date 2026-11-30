@@ -1156,4 +1156,13 @@ export const EN: Record<string, string> = {
   "Version": "Version",
   "Gerät": "Device",
   "zuletzt": "latest",
+  "gerade eben": "just now",
+  "vor {n} Minute": "{n} minute ago",
+  "vor {n} Minuten": "{n} minutes ago",
+  "vor {n} Stunde": "{n} hour ago",
+  "vor {n} Stunden": "{n} hours ago",
+  "gestern": "yesterday",
+  "vor {n} Tag": "{n} day ago",
+  "vor {n} Tagen": "{n} days ago",
+  "und {n} weitere": "and {n} more",
 };

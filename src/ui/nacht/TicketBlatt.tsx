@@ -43,8 +43,16 @@ export function TicketBlatt({ id, onNaechster, onNochmal }: { id: string; onNaec
   };
 
   return (
-    <div class="nm fixed inset-0 z-50 overflow-y-auto bg-[var(--bg)] font-sans text-eis" role="dialog" aria-modal="true" aria-label={t('Dein Ticket')}>
+    <div
+      class="nm fixed inset-x-0 bottom-0 z-50 overflow-hidden bg-[var(--bg)] font-sans text-eis [transform:translateZ(0)]"
+      style={{ top: 'var(--kopf-h, 0px)' }}
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('Dein Ticket')}
+    >
+      {/* Der Himmel füllt nur dieses Blatt (die Kopfzeile darüber bleibt frei): translateZ macht das Blatt zum Bezugsrahmen für das fixierte Hintergrundbild. */}
       <Hintergrund />
+      <div class="absolute inset-0 overflow-y-auto">
       <div class="mx-auto flex min-h-full max-w-md flex-col px-4 pb-10 pt-8">
         <p class="etikett mt-4 !text-gold-300">{t('Gespeichert')}</p>
         <h1 class="mt-2 font-display text-[40px] uppercase leading-none tracking-wide">{t('Danke für deine Bewertung')}</h1>
@@ -118,6 +126,7 @@ export function TicketBlatt({ id, onNaechster, onNochmal }: { id: string; onNaec
             {t('Zur Rangliste')}
           </a>
         </div>
+      </div>
       </div>
     </div>
   );

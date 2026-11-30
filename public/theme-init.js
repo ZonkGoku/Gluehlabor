@@ -1,9 +1,12 @@
-// Läuft vor dem ersten Zeichnen: setzt das gespeicherte Theme (hell, dunkel; sonst folgt es dem System),
+// Läuft vor dem ersten Zeichnen: setzt das gespeicherte Theme (Standard dunkel; hell; auto = folgt dem System),
 // damit beim Laden nichts aufblitzt. Muss eine eigene Datei sein, weil die Seite keine Inline-Skripte erlaubt.
 try {
+  // Standard ist Dunkel; nur wer Hell oder „Wie System“ (auto) gewählt hat, bekommt etwas anderes
   var t = localStorage.getItem('gluehlabor.theme');
-  if (t === 'hell' || t === 'dunkel') document.documentElement.setAttribute('data-theme', t);
-} catch (e) {}
+  if (t !== 'auto') document.documentElement.setAttribute('data-theme', t === 'hell' ? 'hell' : 'dunkel');
+} catch (e) {
+  document.documentElement.setAttribute('data-theme', 'dunkel');
+}
 
 // Sparmodus: auf Android und schwachen Geräten ohne Unschärfe, Schnee und Leuchten (sonst friert die Anzeige ein). Eigene Wahl: gluehlabor.sparmodus = an | aus
 try {
