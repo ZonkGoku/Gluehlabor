@@ -10,7 +10,7 @@ import { Betreiber } from './bausteine';
 import { setzeName } from '../daten/db';
 import { synchronisiere } from '../daten/sync';
 import { anzeigeName, istPruefstelle, pruefeName } from '../lib/community';
-import { vergangen } from '../lib/format';
+import { sterneText, vergangen } from '../lib/format';
 import { PruefSiegel } from './nacht/PruefSiegel';
 import { FotoLeiste } from './Fotos';
 import { Gesamt } from './Gesamt';
@@ -115,25 +115,35 @@ function Willkommen() {
 
 /** Wer heute Abend schon bewertet hat: Stand der Runde und der Weg zum nächsten Becher oder zum QR-Code. */
 function HeuteAbend({ a, besuchId }: { a: ReturnType<typeof abend>; besuchId?: string }) {
+  const knopf = (
+    <a
+      href="#/erfassen"
+      class="animate-puls mt-4 flex min-h-[56px] items-center justify-center gap-2 rounded-full px-5 text-base font-semibold text-[#1a1020] no-underline"
+      style={GOLD_KNOPF}
+    >
+      <Symbol name="plus" groesse={20} /> {t('Nächsten Glühwein bewerten')}
+    </a>
+  );
+  const qr = besuchId && (
+    <a href={`#/teilen?e=${encodeURIComponent(besuchId)}`} class="mt-1 flex min-h-[44px] items-center justify-center text-sm font-semibold text-gold-300 no-underline">
+      {t('QR-Code für die Gruppe zeigen')}
+    </a>
+  );
   return (
     <section data-ein class="glas rahmen-licht mb-5 mt-2 rounded-3xl p-5">
       <p class="etikett !text-gold-300">{t('Heute Abend')}</p>
-      <p class="mt-1 font-display text-[34px] uppercase leading-none tracking-wide text-eis">
-        {a.anzahl === 1 ? t('1 Glühwein bewertet') : t('{n} Glühweine bewertet', { n: a.anzahl })}
-        {a.mittel !== null && <span class="ml-2 text-gold-300"><SterneZeile wert={a.mittel} groesse={22} /></span>}
-      </p>
-      <a
-        href="#/erfassen"
-        class="animate-puls mt-4 flex min-h-[56px] items-center justify-center gap-2 rounded-full px-5 text-base font-semibold text-[#1a1020] no-underline"
-        style={GOLD_KNOPF}
-      >
-        <Symbol name="plus" groesse={20} /> {t('Nächsten Glühwein bewerten')}
-      </a>
-      {besuchId && (
-        <a href={`#/teilen?e=${encodeURIComponent(besuchId)}`} class="mt-2 flex min-h-[44px] items-center justify-center text-sm font-semibold text-gold-300 no-underline">
-          {t('QR-Code für die Gruppe zeigen')}
-        </a>
-      )}
+        <div class="mt-3 grid grid-cols-2 gap-3">
+          <div class="rounded-2xl border border-rand p-3 text-center">
+            <b class="block font-display text-4xl leading-none text-eis">{a.anzahl}</b>
+            <span class="mt-1 block text-xs text-dunst">{a.anzahl === 1 ? t('Glühwein bewertet') : t('Glühweine bewertet')}</span>
+          </div>
+          <div class="rounded-2xl border border-rand p-3 text-center">
+            <b class="block font-display text-4xl leading-none text-gold-300">{a.mittel !== null ? sterneText(a.mittel) : '–'}</b>
+            <span class="mt-1 block text-xs text-dunst">{t('Dein Schnitt')}</span>
+          </div>
+        </div>
+      {knopf}
+      {qr}
     </section>
   );
 }
