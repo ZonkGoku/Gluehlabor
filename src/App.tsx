@@ -1,26 +1,30 @@
 import { Detail } from './ui/Detail';
-import { Entdecken } from './ui/Entdecken';
-import { Aendern } from './ui/Aendern';
-import { Feedback } from './ui/Feedback';
-import { Fotos } from './ui/Fotos';
 import { MeineBewertungen } from './ui/MeineBewertungen';
-import { RennenSeite, SchlittenfahrenUebersicht } from './ui/Schlittenfahren';
-import { Einstellungen } from './ui/Einstellungen';
 import { Erfassen } from './ui/Erfassen';
 import { Profil } from './ui/Profil';
-import { Datenschutz, Impressum } from './ui/Rechtliches';
 import { Geruest } from './ui/Geruest';
 import { useRoute } from './ui/hooks';
 import { Rangliste } from './ui/Rangliste';
 import { StandSeite } from './ui/Stand';
-import { Moderation } from './ui/Moderation';
-import { Spickzettel } from './ui/Spickzettel';
-import { Mitbewerten } from './ui/Mitbewerten';
-import { Statistik } from './ui/Statistik';
-import { Teilen } from './ui/Teilen';
 import { Uebersicht } from './ui/Uebersicht';
-import { Vergleich } from './ui/Vergleich';
 import { useSprache } from './i18n/hooks';
+import { laden } from './ui/Lazy';
+
+const Aendern = laden(() => import('./ui/Aendern'), 'Aendern');
+const Entdecken = laden(() => import('./ui/Entdecken'), 'Entdecken');
+const Feedback = laden(() => import('./ui/Feedback'), 'Feedback');
+const Fotos = laden(() => import('./ui/Fotos'), 'Fotos');
+const RennenSeite = laden(() => import('./ui/Schlittenfahren'), 'RennenSeite');
+const SchlittenfahrenUebersicht = laden<'SchlittenfahrenUebersicht', Record<string, never>>(() => import('./ui/Schlittenfahren'), 'SchlittenfahrenUebersicht');
+const Einstellungen = laden(() => import('./ui/Einstellungen'), 'Einstellungen');
+const Datenschutz = laden(() => import('./ui/Rechtliches'), 'Datenschutz');
+const Impressum = laden(() => import('./ui/Rechtliches'), 'Impressum');
+const Moderation = laden(() => import('./ui/Moderation'), 'Moderation');
+const Spickzettel = laden(() => import('./ui/Spickzettel'), 'Spickzettel');
+const Mitbewerten = laden(() => import('./ui/Mitbewerten'), 'Mitbewerten');
+const Statistik = laden(() => import('./ui/Statistik'), 'Statistik');
+const Teilen = laden(() => import('./ui/Teilen'), 'Teilen');
+const Vergleich = laden(() => import('./ui/Vergleich'), 'Vergleich');
 
 // Hash-Router: funktioniert unter jedem Pages-Unterpfad ohne 404-Tricks.
 export function App() {

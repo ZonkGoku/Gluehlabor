@@ -710,6 +710,8 @@ export const EN: Record<string, string> = {
   "Neuer Name": "New name",
   "Alle Bewertungen von „{alt}“ auf „{neu}“ umstellen?": "Change all ratings from “{alt}” to “{neu}”?",
   "{n} Bewertungen umbenannt.": "{n} ratings renamed.",
+  "Die Seite konnte nicht geladen werden.": "The page could not be loaded.",
+  "Neu laden": "Reload",
   "Dein Schnitt": "Your average",
   "1 Glühwein bewertet": "1 mulled wine rated",
   "{n} Glühweine bewertet": "{n} mulled wines rated",
