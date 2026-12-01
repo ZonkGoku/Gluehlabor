@@ -63,10 +63,54 @@ export function setzeTheme(t: Theme): void {
   melde();
 }
 
-/** Gilt als schwach: Android, wenig Arbeitsspeicher oder wenige Prozessorkerne. Dieselbe Regel steht in public/theme-init.js (vor dem ersten Zeichnen). */
+const KEY_LEISTUNG = 'gluehlabor.leistung';
+
+/**
+ * Gilt als schwach (dann starten wir ohne Schnee und Unschärfe): sehr wenig Speicher oder Kerne, Datensparmodus
+ * oder ein früheres Messergebnis „langsam“. Android allein reicht nicht mehr: Schnee läuft standardmäßig, und
+ * `messeLeistung` schaltet nur ab, wenn das Gerät wirklich ruckelt. Dieselbe Regel steht in public/theme-init.js.
+ */
 export function istSchwachesGeraet(): boolean {
-  const nav = navigator as Navigator & { deviceMemory?: number };
-  return /Android/i.test(nav.userAgent) || (nav.deviceMemory !== undefined && nav.deviceMemory <= 4) || (nav.hardwareConcurrency !== undefined && nav.hardwareConcurrency <= 4);
+  const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
+  return (
+    lies(KEY_LEISTUNG) === 'langsam' ||
+    (nav.deviceMemory !== undefined && nav.deviceMemory <= 2) ||
+    (nav.hardwareConcurrency !== undefined && nav.hardwareConcurrency <= 2) ||
+    nav.connection?.saveData === true
+  );
+}
+
+/** Misst die Bildrate über `ms` Millisekunden; true = ruckelt (Median unter ca. 38 Bildern/s oder jedes vierte Bild über 50 ms). null = nicht messbar (Tab im Hintergrund). */
+export function ruckeltEs(ms: number): Promise<boolean | null> {
+  return new Promise((fertig) => {
+    const abstaende: number[] = [];
+    let letzte = 0;
+    const start = performance.now();
+    const schritt = (jetzt: number) => {
+      if (document.visibilityState !== 'visible') return fertig(null);
+      if (letzte) abstaende.push(jetzt - letzte);
+      letzte = jetzt;
+      if (jetzt - start < ms) return void requestAnimationFrame(schritt);
+      if (abstaende.length < 20) return fertig(null);
+      const sortiert = [...abstaende].sort((x, y) => x - y);
+      const median = sortiert[Math.floor(sortiert.length / 2)];
+      const lang = abstaende.filter((d) => d > 50).length / abstaende.length;
+      fertig(median > 26 || lang >= 0.25);
+    };
+    requestAnimationFrame(schritt);
+  });
+}
+
+/** Schaltet im Automatik-Modus selbst auf „weniger Effekte“, aber nur, wenn zwei Messungen hintereinander (nach dem Start und etwas später) Ruckeln zeigen. Das Ergebnis bleibt auf dem Gerät; „Aus“ oder erneut „Automatisch“ wählen setzt es zurück. */
+export async function messeLeistung(): Promise<void> {
+  if (spar !== 'auto' || sparmodusAktiv() || document.documentElement.hasAttribute('data-lite')) return;
+  await new Promise((r) => setTimeout(r, 3500)); // erst nach dem Start (Laden, erstes Zeichnen) messen
+  if ((await ruckeltEs(2500)) !== true) return;
+  await new Promise((r) => setTimeout(r, 4000));
+  if (spar !== 'auto' || (await ruckeltEs(2500)) !== true) return;
+  schreibe(KEY_LEISTUNG, 'langsam');
+  wendeSparmodusAn();
+  melde();
 }
 
 /** Läuft der Sparmodus gerade (weniger Effekte)? */
@@ -81,6 +125,11 @@ export function wendeSparmodusAn(s: Sparmodus = spar): void {
 
 export function setzeSparmodus(s: Sparmodus): void {
   spar = s;
+  try {
+    localStorage.removeItem(KEY_LEISTUNG); // neue Wahl, neues Messen
+  } catch {
+    /* ohne Speicher egal */
+  }
   schreibe(KEY_SPAR, s);
   wendeSparmodusAn(s);
   melde();
@@ -144,6 +193,7 @@ function beobachteTastatur(): void {
 export function starteDarstellung(): void {
   wendeThemeAn();
   wendeSparmodusAn();
+  void messeLeistung();
   beobachteTastatur();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
     if (theme === 'auto') melde();

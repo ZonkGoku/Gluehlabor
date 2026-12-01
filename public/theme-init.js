@@ -8,9 +8,15 @@ try {
   document.documentElement.setAttribute('data-theme', 'dunkel');
 }
 
-// Sparmodus: auf Android und schwachen Geräten ohne Unschärfe, Schnee und Leuchten (sonst friert die Anzeige ein). Eigene Wahl: gluehlabor.sparmodus = an | aus
+// Sparmodus: nur auf sehr schwachen Geräten (wenig Speicher/Kerne, Datensparmodus) oder wenn eine frühere Messung Ruckeln zeigte
+// (gluehlabor.leistung = langsam, gesetzt von messeLeistung in daten/darstellung.ts), sonst läuft alles mit Schnee. Eigene Wahl: gluehlabor.sparmodus = an | aus
 try {
   var sp = localStorage.getItem('gluehlabor.sparmodus');
-  var schwach = /Android/i.test(navigator.userAgent) || (navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
+  var n = navigator;
+  var schwach =
+    localStorage.getItem('gluehlabor.leistung') === 'langsam' ||
+    (n.deviceMemory && n.deviceMemory <= 2) ||
+    (n.hardwareConcurrency && n.hardwareConcurrency <= 2) ||
+    (n.connection && n.connection.saveData === true);
   if (sp === 'an' || (sp !== 'aus' && schwach)) document.documentElement.setAttribute('data-lite', '');
 } catch (e) {}

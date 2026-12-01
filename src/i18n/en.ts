@@ -1089,7 +1089,7 @@ export const EN: Record<string, string> = {
   "Automatisch": "Automatic",
   "An": "On",
   "Aus": "Off",
-  "Ohne Schnee und Unschärfe, das hilft, wenn die App ruckelt oder hängt. Automatisch an auf Android und schwachen Geräten.": "No snow or blur, this helps if the app stutters or hangs. On automatically for Android and weak devices.",
+  "Ohne Schnee und Unschärfe, das hilft, wenn die App ruckelt oder hängt. Automatisch: Der Schnee fällt, und nur wenn dein Gerät merklich ruckelt, schaltet die App die Effekte selbst ab.": "Without snow and blur, which helps if the app stutters or hangs. Automatic: the snow falls, and only if your device clearly stutters does the app switch the effects off by itself.",
   "Dein Name wurde abgelehnt, deshalb sind deine Bewertungen noch nicht in der Rangliste.": "Your name was rejected, so your ratings are not in the ranking yet.",
   "Anderer Name": "Another name",
   "{n} Bewertung hat der Server nicht angenommen": "The server did not accept {n} rating",

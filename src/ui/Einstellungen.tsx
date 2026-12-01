@@ -70,7 +70,7 @@ export function Einstellungen() {
                 beschriftung={t('Weniger Effekte (Sparmodus)')}
                 label={(w) => (w === 'auto' ? t('Automatisch') : w === 'an' ? t('An') : t('Aus'))}
               />
-              <p class="mt-2 text-sm text-dunst">{t('Ohne Schnee und Unschärfe, das hilft, wenn die App ruckelt oder hängt. Automatisch an auf Android und schwachen Geräten.')}</p>
+              <p class="mt-2 text-sm text-dunst">{t('Ohne Schnee und Unschärfe, das hilft, wenn die App ruckelt oder hängt. Automatisch: Der Schnee fällt, und nur wenn dein Gerät merklich ruckelt, schaltet die App die Effekte selbst ab.')}</p>
             </div>
             <div class="hidden min-[900px]:block">
               <div class="etikett mb-2">{t('Menü am Rechner')}</div>
