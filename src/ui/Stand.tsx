@@ -22,7 +22,7 @@ import { HilfePunkt } from './nacht/HilfePunkt';
 import { FotoStreifen } from './FotoStreifen';
 import { SterneGross, SterneZeile } from './nacht/SterneWert';
 import { Netzdiagramm, NotenBalken, type Reihe } from './Netzdiagramm';
-import { SiegelEtikett } from './nacht/PruefSiegel';
+import { PruefSiegel, SiegelEtikett } from './nacht/PruefSiegel';
 import { ANKER, MARKTLISTE } from './stammdaten';
 import { Symbol } from './Symbol';
 import { KopfIcon } from './nacht/KopfIcon';
@@ -206,25 +206,25 @@ export function StandSeite({ id }: { id: string }) {
       <h2 class="etikett mt-6 !text-[11px]">
         <KopfIcon name="rangliste" />
         {t('Alle Bewertungen')} · {s.bewertungen.length}</h2>
-      <ul class="mt-2 grid gap-2 md:grid-cols-2">
+      <ul class="mt-2 grid grid-cols-[minmax(0,1fr)] gap-2 md:grid-cols-2">
         {s.bewertungen.map((e) => {
           const w = bewerte(e.noten, gewichte);
           const pruef = istPruefstelle(e);
           return (
-            <li class="rounded-2xl border border-rand bg-flaeche px-3.5 py-3">
-              <a href={`#/becher/${encodeURIComponent(e.id)}`} class="flex items-center gap-3 text-eis no-underline">
+            <li class="min-w-0 rounded-2xl border border-rand bg-flaeche px-3.5 py-3">
+              <a href={`#/becher/${encodeURIComponent(e.id)}`} class="flex min-w-0 items-center gap-3 text-eis no-underline">
                 <span class="min-w-0 flex-1">
-                  <span class="flex items-center gap-2 font-semibold">
-                    <span class="truncate">{raterAnzeige(e)}</span>
+                  <span class="flex min-w-0 items-center gap-1.5 font-semibold">
+                    {pruef && <PruefSiegel groesse={18} />}
+                    <span class="truncate">{pruef ? e.name?.trim() || 'David & Philip' : raterAnzeige(e)}</span>
                     <RangMedaille stufe={rangVon(e.geraet)} groesse={16} />
-                    {pruef && <span class="shrink-0 whitespace-nowrap rounded-md border border-gold-400/70 px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.16em] text-gold-300">{t('Prüfstelle')}</span>}
                   </span>
                   <span class="block truncate text-xs text-dunst">
                     {[datumKurz(e.datum) ?? t('Saison {s}', { s: e.saison }), e.preis !== undefined ? euro(e.preis) : null].filter(Boolean).join(' · ')}
                   </span>
                   {e.notiz && <span class="mt-1 block text-sm text-eis/90">„{e.notiz}"</span>}
                 </span>
-                <span class="text-right">
+                <span class="shrink-0 text-right">
                   <span class="block text-sm"><SterneZeile wert={w.gesamt} /></span>
                   <UrteilPill urteil={w.urteil} nurBild />
                 </span>

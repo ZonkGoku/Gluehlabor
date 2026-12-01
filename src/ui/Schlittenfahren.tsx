@@ -23,6 +23,7 @@ import { useLive } from './hooks';
 import { Qr } from './Qr';
 import { teileRennenBild } from './nacht/rennenBild';
 import { SiegerBanner } from './schlitten/RennenAbzeichen';
+import { EinladenKnopf } from './nacht/EinladenKnopf';
 import { Konfetti, lageText, Rennbahn, Siegerpodest, farbeVon } from './schlitten/Bahn';
 import { AvatarBild, FahrzeugBild } from './schlitten/FahrzeugBild';
 import { KopfIcon } from './nacht/KopfIcon';
@@ -455,6 +456,11 @@ export function RennenSeite({ id }: { id: string }) {
       </a>
       {stand.vorbei && stand.sieger && stand.sieger.geraet === ich && <SiegerBanner />}
       <Kopf titel={titel} text={unter} />
+      {dabei && !stand.vorbei && (
+        <div class="mb-3">
+          <EinladenKnopf einladung={{ titel, text: t('Fahr mit beim Schlittenfahren: {name}', { name: titel }), url: link }} />
+        </div>
+      )}
 
       {satz && (
         <p class="glas mb-3 rounded-2xl px-4 py-3 text-[17px] font-semibold leading-snug text-eis" aria-live="polite">
@@ -515,7 +521,7 @@ export function RennenSeite({ id }: { id: string }) {
               <div class="qr-box">
                 <Qr text={link} titel={t('QR-Code zum Rennen {name}', { name: d.rennen.name })} />
               </div>
-              <p class="m-0 font-mono text-2xl tracking-[0.25em] text-gold-300">{id.toUpperCase()}</p>
+              <p class="m-0 font-mono text-[32px] font-semibold tracking-[0.18em] text-gold-300" aria-label={t('Code {code}', { code: id.toUpperCase().split('').join(' ') })}>{codeText(id)}</p>
               <TeilenKnopf link={link} name={titel} />
             </section>
           )}
@@ -582,23 +588,13 @@ function Austritt({ id, ersteller }: { id: string; ersteller: boolean }) {
   );
 }
 
+/** Der Rennen-Code in zwei Vierergruppen, gut abzutippen: „ABCD EFGH“. */
+const codeText = (id: string): string => `${id.slice(0, 4)} ${id.slice(4)}`.toUpperCase();
+/** Läuft die Seite als installierte App (Home-Bildschirm)? Dort öffnet ein Link aus dem Messenger nicht die App, sondern den Browser. */
+const imAppFenster = (): boolean => typeof matchMedia === 'function' && (matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true);
+
 function TeilenKnopf({ link, name }: { link: string; name: string }) {
-  const [kopiert, setKopiert] = useState(false);
-  const teile = async () => {
-    try {
-      if (navigator.share) return void (await navigator.share({ title: name, text: t('Fahr mit beim Schlittenfahren: {name}', { name }), url: link }));
-      await navigator.clipboard.writeText(link);
-      setKopiert(true);
-      setTimeout(() => setKopiert(false), 2500);
-    } catch {
-      /* abgebrochen */
-    }
-  };
-  return (
-    <button type="button" class="min-h-[48px] rounded-full border-2 border-[var(--nm-bedienung)] px-6 font-semibold text-eis" onClick={() => void teile()}>
-      {kopiert ? t('Link kopiert') : t('Link teilen')}
-    </button>
-  );
+  return <EinladenKnopf art="rand" einladung={{ titel: name, text: t('Fahr mit beim Schlittenfahren: {name}', { name }), url: link }} beschriftung={t('Link teilen')} />;
 }
 
 function BeitrittsBlock({ id, voll, vorbei, danach }: { id: string; voll: boolean; vorbei: boolean; danach: () => void }) {
@@ -623,6 +619,11 @@ function BeitrittsBlock({ id, voll, vorbei, danach }: { id: string; voll: boolea
   return (
     <section class="glas mt-5 grid gap-4 rounded-3xl p-4" aria-label={t('Mitfahren')}>
       <p class="m-0 text-[17px] font-semibold text-eis">{t('Fahr mit! Such dir einen Schlitten aus.')}</p>
+      {!imAppFenster() && (
+        <p class="m-0 rounded-2xl border border-rand p-3 text-sm text-dunst">
+          {t('Nutzt du die App vom Home-Bildschirm? Dann öffne dort „Rennen“ und tippe diesen Code ein:')} <b class="font-mono text-base tracking-[0.18em] text-gold-300">{codeText(id)}</b>
+        </p>
+      )}
       <KamelWahl name={k.name} farbe={k.farbe} fahrzeug={k.fahrzeug} avatar={k.avatar} onName={k.setName} onFarbe={k.setFarbe} onFahrzeug={k.setFahrzeug} onAvatar={k.setAvatar} />
       <button type="button" class={knopf} style={KNOPF_STIL} disabled={!ok || laeuft} onClick={() => void los()}>
         {t('Mitfahren')}

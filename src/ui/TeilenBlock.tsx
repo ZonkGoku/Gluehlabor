@@ -1,5 +1,5 @@
 // QR-Code und Link zum gemeinsamen Bewerten, mit „Schon dabei"-Liste. Gebraucht von der Teilen-Seite und vom Ticket nach dem Speichern.
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect } from 'preact/hooks';
 import { db } from '../daten/db';
 import { synchronisiere } from '../daten/sync';
 import { besuchsLink, type Besuch } from '../lib/besuch';
@@ -7,11 +7,10 @@ import { raterAnzeige } from './bausteine';
 import { MARKE } from '../marke';
 import { useLive } from './hooks';
 import { Qr } from './Qr';
-import { Symbol } from './Symbol';
+import { EinladenKnopf } from './nacht/EinladenKnopf';
 import { t, tn } from '../i18n';
 
 export function TeilenBlock({ besuch }: { besuch: Besuch }) {
-  const [kopiert, setKopiert] = useState(false);
   const mitDabei = useLive(() => db.eintraege.where('besuchId').equals(besuch.id).toArray(), [besuch.id], []);
 
   // Solange der Code offen ist, kurz nachfragen: Die Mitbewertenden sollen schnell auftauchen.
@@ -22,23 +21,7 @@ export function TeilenBlock({ besuch }: { besuch: Besuch }) {
   }, []);
 
   const link = besuchsLink(location.origin + location.pathname, besuch);
-  const teile = async () => {
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: `${MARKE.name}: ${besuch.stand}`, text: t('Bewerte mit mir: {stand}', { stand: besuch.stand }), url: link });
-        return;
-      }
-    } catch {
-      /* abgebrochen oder nicht möglich: dann kopieren */
-    }
-    try {
-      await navigator.clipboard.writeText(link);
-      setKopiert(true);
-      setTimeout(() => setKopiert(false), 2500);
-    } catch {
-      window.prompt?.(t('Link kopieren'), link);
-    }
-  };
+  const einladung = { titel: `${MARKE.name}: ${besuch.stand}`, text: t('Bewerte mit mir: {stand}', { stand: besuch.stand }), url: link };
   const namen = [...new Set(mitDabei.map((e) => raterAnzeige(e)))];
 
   return (
@@ -49,14 +32,7 @@ export function TeilenBlock({ besuch }: { besuch: Besuch }) {
       <p class="max-w-xs text-sm text-dunst">
         {t('Mit der Handykamera scannen, fertig.')}
       </p>
-      <button
-        type="button"
-        onClick={() => void teile()}
-        class="flex min-h-[48px] items-center justify-center gap-2 rounded-full px-6 font-semibold text-[#1a1020]"
-        style={{ background: 'linear-gradient(135deg,#ffe29a,#ff8a3d)' }}
-      >
-        <Symbol name="teilen" groesse={18} /> {kopiert ? t('Link kopiert') : t('Link per Nachricht schicken')}
-      </button>
+      <EinladenKnopf einladung={einladung} />
       {namen.length > 0 && (
         <p class="text-sm text-eis" aria-live="polite">
           <b>{tn(mitDabei.length, '{n} Bewertung', '{n} Bewertungen')} {t('zu diesem Besuch:')}</b> {namen.join(', ')}

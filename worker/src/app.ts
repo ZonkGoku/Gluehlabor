@@ -32,6 +32,7 @@ const LIMITS = {
   meldungenJeGeraetUndTag: 20,
   rueckmeldungenJeGeraetUndTag: 10,
   rennenJeGeraetUndTag: 5,
+  beitrittsversucheJeGeraetUndTag: 30,
   maxTeilnehmerJeRennen: 12,
   maxBodyBytes: 64_000,
   maxBodyFoto: 700_000,
@@ -613,6 +614,8 @@ async function route(request: Request, env: Env, pfad: string, methode: string, 
     const g = await anmelden(request, db);
     const b = await lesen(request);
     if (typeof b.id !== 'string' || !RENNEN_ID.test(b.id)) throw new HttpFehler(400, 'Ungültiges Rennen.');
+    // Gegen das Raten von Rennen-Codes: jeder Versuch zählt, auch ein falscher Code
+    if (!(await begrenze(db, `beitritt:${g.id}`, TAG, LIMITS.beitrittsversucheJeGeraetUndTag, jetzt))) throw new HttpFehler(429, 'Heute schon viele Beitritte versucht.');
     const kname = pruefeName(b.kamel);
     if (!kname.ok || !kname.name) throw new HttpFehler(422, 'Dein Schlitten braucht einen Namen.');
     if (typeof b.farbe !== 'number' || !Number.isInteger(b.farbe) || b.farbe < 0 || b.farbe >= RENNEN_FARBEN) throw new HttpFehler(400, 'Ungültige Farbe.');

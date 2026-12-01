@@ -39,8 +39,8 @@ export function UrteilPill({ urteil, nurBild = false }: { urteil: Urteil | null;
 /** Wer die Bewertung abgegeben hat: der Name; bei der Prüfstelle „Prüfstelle · Name“ (z. B. „Prüfstelle · David“), bei den alten Bestandsdaten ohne Namen „David & Philip“. */
 export function raterAnzeige(e: { name?: string; pruefstelle?: boolean; sync?: string }): string {
   if (!istPruefstelle(e)) return anzeigeName(e);
-  const n = e.name?.trim();
-  return n ? `${t('Prüfstelle')} · ${n}` : 'David & Philip';
+  // Die Prüfstelle erkennt man am Siegel-Symbol neben dem Namen (wo es eins gibt), nicht an einem Zusatzwort
+  return e.name?.trim() || 'David & Philip';
 }
 
 export function Notenbalken({ wert }: { wert: number | null }) {

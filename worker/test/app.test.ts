@@ -133,6 +133,15 @@ describe('Schlittenfahren', () => {
     const l = await ruf('GET', `/api/rennen/${id}`);
     expect(l.json.teilnehmer.map((t: any) => t.kamel).sort()).toEqual(['Blitz', 'Sandy']);
   });
+  it('beitreten: höchstens 30 Versuche je Gerät und Tag (gegen das Raten von Codes), danach 429', async () => {
+    const g = await geraet();
+    const versuch = () => ruf('POST', '/api/rennen/beitreten', { auth: g.auth, body: { id: 'abcdefgh', kamel: 'Rater', farbe: 0 } });
+    for (let i = 0; i < 30; i++) expect((await versuch()).status).toBe(404);
+    expect((await versuch()).status).toBe(429);
+    // ein anderes Gerät ist davon nicht betroffen
+    const anderes = await geraet();
+    expect((await ruf('POST', '/api/rennen/beitreten', { auth: anderes.auth, body: { id: 'abcdefgh', kamel: 'Rater', farbe: 0 } })).status).toBe(404);
+  });
   it('beitreten: unbekanntes Rennen 404, ungültige Angaben 400/422', async () => {
     const g = await geraet();
     expect((await ruf('POST', '/api/rennen/beitreten', { auth: g.auth, body: { id: 'abcdefgh', kamel: 'Xi', farbe: 0 } })).status).toBe(404);

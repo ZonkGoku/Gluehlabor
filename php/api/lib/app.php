@@ -13,6 +13,7 @@ const LIMITS = [
     'meldungenJeGeraetUndTag' => 20,
     'rueckmeldungenJeGeraetUndTag' => 10,
     'rennenJeGeraetUndTag' => 5,
+    'beitrittsversucheJeGeraetUndTag' => 30,
     'maxTeilnehmerJeRennen' => 12,
     'maxBodyBytes' => 64000,
     'maxBodyFoto' => 700000,
@@ -702,6 +703,10 @@ function route(Anfrage $a, Db $db, array $env, string $pfad, string $methode, in
         $b = lesen($a);
         if (!is_string($b['id'] ?? null) || preg_match('/^[a-z0-9]{8}$/', $b['id']) !== 1) {
             throw new HttpFehler(400, 'Ungültiges Rennen.');
+        }
+        // Gegen das Raten von Rennen-Codes: jeder Versuch zählt, auch ein falscher Code
+        if (!begrenze($db, 'beitritt:' . $g['id'], TAG_MS, LIMITS['beitrittsversucheJeGeraetUndTag'], $jetzt)) {
+            throw new HttpFehler(429, 'Heute schon viele Beitritte versucht.');
         }
         $kname = pruefeName($b['kamel'] ?? null);
         if (!$kname['ok'] || $kname['name'] === null) {

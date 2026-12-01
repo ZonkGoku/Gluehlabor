@@ -5,6 +5,7 @@ import { leseEinstellung } from '../daten/db';
 import { fotoAdresse, loescheFoto, macheFotoOeffentlich, macheFotoPrivat } from '../daten/fotos';
 import { versteckeFoto } from '../daten/moderation';
 import { useJetzt, useLive } from './hooks';
+import { PruefSiegel } from './nacht/PruefSiegel';
 import { MELDEGRUENDE, meldeBecher } from '../daten/sync';
 import { ankerFuer } from '../lib/anker';
 import { istPruefstelle, kannNochAendern } from '../lib/community';
@@ -107,7 +108,11 @@ export function Detail({ id }: { id: string }) {
             {t('Protokoll')}
           </h2>
           <div class="metaliste">
-            {istPruefstelle(e) && <span class="chip-klein gold">{t('Prüfstelle')}</span>}
+            {istPruefstelle(e) && (
+              <span class="chip-klein gold" title={t('Prüfstelle')} aria-label={t('Prüfstelle')}>
+                <PruefSiegel groesse={16} />
+              </span>
+            )}
             {e.sorte && (
               <span class="chip-klein" title={t(SORTE[e.sorte])} aria-label={t(SORTE[e.sorte])} style={{ display: 'inline-flex', alignItems: 'center' }}>
                 <SorteIcon sorte={e.sorte as Sorte} groesse={20} />
