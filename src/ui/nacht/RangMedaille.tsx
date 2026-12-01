@@ -5,6 +5,7 @@ import { t } from '../../i18n';
 import { useEintraege, useGewichte } from '../daten';
 import { MARKTLISTE } from '../stammdaten';
 import { stufenFarbe } from '../AbzeichenKachel';
+import { PruefSiegel } from './PruefSiegel';
 
 const FARBE = (stufe: RangStufe) => stufenFarbe(stufe, 3);
 
@@ -25,6 +26,11 @@ export function RangMedaille({ stufe, groesse = 16 }: { stufe: RangStufe | undef
       </svg>
     </span>
   );
+}
+
+/** Marke neben dem Namen: bei Mitgliedern der Prüfstelle das Siegel (es ersetzt die Medaille), sonst die Bronze-, Silber- oder Gold-Medaille. */
+export function NamensMarke({ pruefstelle, stufe, groesse = 16 }: { pruefstelle: boolean; stufe: RangStufe | undefined; groesse?: number }) {
+  return pruefstelle ? <PruefSiegel groesse={groesse + 2} /> : <RangMedaille stufe={stufe} groesse={groesse} />;
 }
 
 /** Rang je Gerät für alle bekannten Bewerter; wird nur neu gerechnet, wenn sich die Bewertungen ändern. */

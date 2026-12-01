@@ -5,8 +5,7 @@ import { t, tn } from '../i18n';
 import { Betreiber } from './bausteine';
 import { useEintraege, useGeraetId } from './daten';
 import { KopfIcon } from './nacht/KopfIcon';
-import { PruefSiegel } from './nacht/PruefSiegel';
-import { RangMedaille, useRaenge } from './nacht/RangMedaille';
+import { NamensMarke, useRaenge } from './nacht/RangMedaille';
 import type { RangStufe } from '../lib/bewerterRang';
 import { RANG_AB } from '../lib/bewerterRang';
 import { Symbol } from './Symbol';
@@ -45,8 +44,7 @@ function Zeile({ z, ich, stufe }: { z: BewerterZeile; ich: boolean; stufe: RangS
       <PfeilZelle z={z} />
       <span class="flex min-w-0 flex-1 items-center gap-1.5">
         <b class="truncate text-[16px] font-semibold text-eis">{z.name || t('Anonym')}</b>
-        <RangMedaille stufe={stufe} groesse={16} />
-        {z.pruefstelle && <PruefSiegel groesse={14} />}
+        <NamensMarke pruefstelle={z.pruefstelle} stufe={stufe} groesse={16} />
         {ich && <span class="shrink-0 rounded-full border border-gold-300 px-1.5 text-[11px] text-gold-300">{t('du')}</span>}
       </span>
       <span class={`${SPALTE} text-dunst`}>{z.bewertungen}</span>

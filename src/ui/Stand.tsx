@@ -12,7 +12,7 @@ import { ortText } from '../lib/orte';
 import { bewerte, urteil } from '../lib/scoring';
 import { baueStaende, kriterienMittel, MIN_BEWERTUNGEN, type Stand } from '../lib/staende';
 import { datumKurz, raterAnzeige, UrteilPill } from './bausteine';
-import { RangMedaille, useRaenge } from './nacht/RangMedaille';
+import { NamensMarke, useRaenge } from './nacht/RangMedaille';
 import { useEintraege, useGeraetId, useGewichte } from './daten';
 import { useAktuell, useLive } from './hooks';
 import { Kachel } from './nacht/Kachel';
@@ -22,7 +22,7 @@ import { HilfePunkt } from './nacht/HilfePunkt';
 import { FotoStreifen } from './FotoStreifen';
 import { SterneGross, SterneZeile } from './nacht/SterneWert';
 import { Netzdiagramm, NotenBalken, type Reihe } from './Netzdiagramm';
-import { PruefSiegel, SiegelEtikett } from './nacht/PruefSiegel';
+import { SiegelEtikett } from './nacht/PruefSiegel';
 import { ANKER, MARKTLISTE } from './stammdaten';
 import { Symbol } from './Symbol';
 import { KopfIcon } from './nacht/KopfIcon';
@@ -215,9 +215,8 @@ export function StandSeite({ id }: { id: string }) {
               <a href={`#/becher/${encodeURIComponent(e.id)}`} class="flex min-w-0 items-center gap-3 text-eis no-underline">
                 <span class="min-w-0 flex-1">
                   <span class="flex min-w-0 items-center gap-1.5 font-semibold">
-                    {pruef && <PruefSiegel groesse={18} />}
                     <span class="truncate">{pruef ? e.name?.trim() || 'David & Philip' : raterAnzeige(e)}</span>
-                    <RangMedaille stufe={rangVon(e.geraet)} groesse={16} />
+                    <NamensMarke pruefstelle={pruef} stufe={rangVon(e.geraet)} groesse={16} />
                   </span>
                   <span class="block truncate text-xs text-dunst">
                     {[datumKurz(e.datum) ?? t('Saison {s}', { s: e.saison }), e.preis !== undefined ? euro(e.preis) : null].filter(Boolean).join(' · ')}

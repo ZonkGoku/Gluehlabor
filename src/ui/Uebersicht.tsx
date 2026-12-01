@@ -11,8 +11,7 @@ import { setzeName } from '../daten/db';
 import { synchronisiere } from '../daten/sync';
 import { anzeigeName, istPruefstelle, pruefeName } from '../lib/community';
 import { sterneText, vergangen } from '../lib/format';
-import { PruefSiegel } from './nacht/PruefSiegel';
-import { RangMedaille, useRaenge } from './nacht/RangMedaille';
+import { NamensMarke, useRaenge } from './nacht/RangMedaille';
 import { FotoLeiste } from './Fotos';
 import { Gesamt } from './Gesamt';
 import { InstallKarte } from './InstallKarte';
@@ -277,9 +276,8 @@ export function Uebersicht() {
                       </span>
                       <span class="block truncate text-sm text-dunst">{ortText(MARKTLISTE, e)}</span>
                       <span class="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px] text-dunst">
-                        {istPruefstelle(e) && <PruefSiegel groesse={15} />}
                         <b class="truncate font-semibold text-eis">{istPruefstelle(e) && !e.name?.trim() ? 'David & Philip' : anzeigeName(e)}</b>
-                        <RangMedaille stufe={rangVon(e.geraet)} groesse={15} />
+                        <NamensMarke pruefstelle={istPruefstelle(e)} stufe={rangVon(e.geraet)} groesse={15} />
                         {weitere > 0 && <span class="shrink-0 whitespace-nowrap">{tn(weitere, 'und {n} weitere', 'und {n} weitere')}</span>}
                         <span class="shrink-0 whitespace-nowrap">· {vorText}</span>
                       </span>
