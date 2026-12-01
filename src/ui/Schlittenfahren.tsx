@@ -97,7 +97,7 @@ function KamelWahl({ name, farbe, fahrzeug, avatar, onName, onFarbe, onFahrzeug,
       </div>
       <div>
         <p class="mb-1.5 text-[15px] text-dunst">{t('Figur auf deinem Schlitten (alle sehen sie)')}</p>
-        <div role="radiogroup" aria-label={t('Figur')} class="grid grid-cols-6 gap-1.5">
+        <div role="radiogroup" aria-label={t('Figur')} class="grid grid-cols-4 gap-1.5 min-[400px]:grid-cols-6">
           <button
             type="button"
             role="radio"

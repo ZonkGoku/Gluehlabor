@@ -58,7 +58,7 @@ export function Geruest({ route, children, ohneNavigation = false }: { route: st
             style={{ paddingTop: 'calc(env(safe-area-inset-top) + 12px)', background: 'light-dark(rgb(251 246 242 / 0.88), rgb(7 11 26 / 0.86))' }}
           >
             <Lichterkette />
-            <a href="#/" class="flex items-center gap-2.5 text-eis" aria-label={t('{name}, zur Übersicht', { name: MARKE.name })}>
+            <a href="#/" class="flex min-h-[44px] min-w-[44px] items-center gap-2.5 text-eis" aria-label={t('{name}, zur Übersicht', { name: MARKE.name })}>
               <LogoMarke groesse={42} strich={4} />
               <Wortmarke klasse="max-[339px]:hidden" taglineKlasse="hidden min-[470px]:block" />
             </a>

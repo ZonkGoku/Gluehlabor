@@ -1,4 +1,4 @@
-// Filter der Rangliste in einer Leiste (Entwurf, drei Varianten per ?filter=a|b|c im Link).
+// Filter der Rangliste in einer schwebenden Leiste: Suche, Stadt, Sortierung, Filter (Blätter von unten), aktive Filter als Chips.
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { Symbol } from '../Symbol';
@@ -31,7 +31,6 @@ export interface FilterProps {
 const ANSICHT_LABEL = (a: Ansicht) => (a === 'gesamt' ? t('Beste') : a === 'deals' ? t('Top Deals') : t('Günstigste'));
 /** Schaltflächen innerhalb einer Glas-Leiste: kein eigener Hintergrund, nur ein feiner Rand. */
 const FLACH = 'inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-rand px-4 text-sm font-semibold text-eis transition hover:bg-flaeche-hover';
-const PILLE = 'glas inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-semibold text-eis';
 
 function Blatt({ titel, zu, children }: { titel: string; zu: () => void; children: ComponentChildren }) {
   return (
@@ -53,7 +52,6 @@ const ZEILE = (an: boolean) =>
   `flex min-h-[48px] w-full items-center justify-between rounded-2xl px-4 text-left text-base ${an ? 'bg-[rgb(255_200_87/0.16)] font-semibold text-gold-300' : 'text-eis'}`;
 
 export function FilterLeiste(p: FilterProps) {
-  const v = /filter=([abcd])/.exec(location.hash)?.[1] ?? 'd';
   const [blatt, setBlatt] = useState<null | 'stadt' | 'sort' | 'filter'>(null);
   const [suchOffen, setSuchOffen] = useState(false);
   const aktive = [
@@ -61,23 +59,6 @@ export function FilterLeiste(p: FilterProps) {
     p.quelle !== 'alle' ? (p.quelle === 'pruefstelle' ? t('Prüfstelle') : t('Community')) : null,
     p.markt !== 'alle' ? p.markt : null,
   ].filter(Boolean) as string[];
-  const stadtText = p.stadt === 'alle' ? t('Ganz Deutschland') : p.stadt;
-  const filterKnopf = (
-    <button type="button" class={PILLE} onClick={() => setBlatt('filter')}>
-      <Symbol name="einstellungen" groesse={16} /> {t('Filter')}
-      {aktive.length > 0 && <span class="rounded-full bg-gold-400 px-1.5 font-mono text-xs text-[#1a1020]">{aktive.length}</span>}
-    </button>
-  );
-  const stadtKnopf = (
-    <button type="button" class={PILLE} onClick={() => setBlatt('stadt')}>
-      <Symbol name="pin" groesse={16} /> {stadtText} <span class="rotate-90 text-dunst"><Symbol name="pfeil" groesse={12} /></span>
-    </button>
-  );
-  const sortKnopf = (
-    <button type="button" class={PILLE} onClick={() => setBlatt('sort')}>
-      {ANSICHT_LABEL(p.ansicht)} <span class="rotate-90 text-dunst"><Symbol name="pfeil" groesse={12} /></span>
-    </button>
-  );
   const suchfeld = (klasse = '') => (
     <input
       type="search"
@@ -88,7 +69,7 @@ export function FilterLeiste(p: FilterProps) {
       onInput={(e) => p.setSuche((e.target as HTMLInputElement).value)}
     />
   );
-  const kopf = v === 'd' ? (
+  const kopf = (
     <div class="mb-1 mt-1 flex items-center justify-between gap-3">
       <div class="flex min-w-0 items-baseline gap-3">
         <h1 class="font-display text-[32px] uppercase leading-none tracking-wide text-eis">{t('Rangliste')}</h1>
@@ -98,18 +79,6 @@ export function FilterLeiste(p: FilterProps) {
         <a href="#/entdecken" aria-label={t('Karte und Zahlen')} class="grid size-11 place-items-center rounded-full text-gold-300"><Symbol name="uebersicht" groesse={20} /></a>
         <a href="#/bewerter" aria-label={t('Bewerter-Tabelle')} title={t('Bewerter-Tabelle')} class="grid size-11 place-items-center rounded-full text-gold-300"><Symbol name="leute" groesse={20} /></a>
         <a href="#/fotos" aria-label={t('Fotos')} class="grid size-11 place-items-center rounded-full text-gold-300"><Symbol name="kamera" groesse={20} /></a>
-      </span>
-    </div>
-  ) : (
-    <div class="mb-3 mt-2 flex items-end justify-between gap-3">
-      <div class="min-w-0">
-        <p class="etikett !text-gold-300">{p.kopfzeile}</p>
-        <h1 class="mt-1 font-display text-[40px] uppercase leading-none tracking-wide text-eis">{t('Rangliste')}</h1>
-      </div>
-      <span class="flex shrink-0 gap-1">
-        <a href="#/entdecken" aria-label={t('Karte und Zahlen')} class="glas grid size-11 place-items-center rounded-full text-gold-300"><Symbol name="uebersicht" groesse={20} /></a>
-        <a href="#/bewerter" aria-label={t('Bewerter-Tabelle')} class="glas grid size-11 place-items-center rounded-full text-gold-300"><Symbol name="leute" groesse={20} /></a>
-        <a href="#/fotos" aria-label={t('Fotos')} class="glas grid size-11 place-items-center rounded-full text-gold-300"><Symbol name="kamera" groesse={20} /></a>
       </span>
     </div>
   );
@@ -126,39 +95,7 @@ export function FilterLeiste(p: FilterProps) {
   return (
     <div class="mb-4">
       {kopf}
-      {v === 'a' && (
-        <div class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-          <button type="button" class={`${PILLE} !px-3`} aria-label={t('Stand suchen')} onClick={() => setSuchOffen(!suchOffen)}>
-            <Symbol name="lupe" groesse={18} />
-          </button>
-          {stadtKnopf}
-          {sortKnopf}
-          {filterKnopf}
-        </div>
-      )}
-      {v === 'a' && suchOffen && <div class="mt-2">{suchfeld()}</div>}
-      {v === 'b' && (
-        <>
-          <div class="flex items-center gap-2">
-            <span class="relative min-w-0 flex-1">{suchfeld('!pr-14')}</span>
-            <button type="button" aria-label={t('Filter')} class={`${PILLE} !px-3.5`} onClick={() => setBlatt('filter')}>
-              <Symbol name="einstellungen" groesse={20} />
-              {aktive.length > 0 && <span class="rounded-full bg-gold-400 px-1.5 font-mono text-xs text-[#1a1020]">{aktive.length}</span>}
-            </button>
-          </div>
-          <div class="mt-2 flex gap-2">
-            <Chips optionen={['gesamt', 'deals', 'preis'] as const} wert={p.ansicht} onWahl={p.setAnsicht} beschriftung={t('Ansicht')} label={ANSICHT_LABEL} />
-          </div>
-        </>
-      )}
-      {v === 'c' && (
-        <div class="sticky top-[var(--kopf-h,64px)] z-20 -mx-4 flex gap-2 overflow-x-auto bg-[rgb(7_11_26/0.88)] px-4 py-2 backdrop-blur-xl">
-          {stadtKnopf}
-          {sortKnopf}
-          {filterKnopf}
-        </div>
-      )}
-      {v === 'd' && (
+      {(
         <div class="glas-stark sticky top-[calc(var(--kopf-h,64px)+8px)] z-20 mt-2 flex items-center gap-1.5 rounded-full p-1.5">
           <button type="button" class={`${FLACH} !px-3`} aria-label={t('Stand suchen')} aria-expanded={suchOffen} onClick={() => setSuchOffen(!suchOffen)}>
             <Symbol name="lupe" groesse={18} />
@@ -173,8 +110,7 @@ export function FilterLeiste(p: FilterProps) {
           </button>
         </div>
       )}
-      {v === 'd' && suchOffen && <div class="mt-1">{suchfeld()}</div>}
-      {v === 'c' && <div class="mt-1">{suchfeld()}</div>}
+      {suchOffen && <div class="mt-1">{suchfeld()}</div>}
       {chipsAktiv}
 
       {blatt === 'stadt' && (

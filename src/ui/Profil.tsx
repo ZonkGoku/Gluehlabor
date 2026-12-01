@@ -173,7 +173,7 @@ export function Profil() {
             <span class="mono" style={{ wordBreak: 'break-all', userSelect: 'all' }}>
               {geraetId ?? t('wird beim ersten Becher angelegt')}
             </span>
-            . {t('Zufällig, ohne persönliche Daten.')} <a href="#/datenschutz">{t('Datenschutz')}</a>.
+            . {t('Zufällig, ohne persönliche Daten.')} <a href="#/datenschutz" style={{ display: 'inline-block', minHeight: '44px', lineHeight: '44px' }}>{t('Datenschutz')}</a>.
           </p>
         </section>
 
