@@ -82,10 +82,10 @@ describe('befunde – Klartext', () => {
   const b = befunde(bestand, DEFAULT_GEWICHTE, labels);
   const texte = b.map((x) => x.text);
   it('nennt die zu enge Skala beim Geschmack als Satz', () => {
-    expect(texte).toContain('Beim Geschmack habt ihr nur 3 bis 7 vergeben. Die Skala hat zehn Stufen.');
+    expect(texte).toContain('Beim Geschmack habt ihr nur 1.5 bis 3.5 Sterne vergeben. Die Skala reicht bis 5 Sterne.');
   });
   it('nennt die fehlende 10', () => {
-    expect(texte.some((t) => t.startsWith('Die 10 ist in 98 Einzelnoten kein einziges Mal gefallen'))).toBe(true);
+    expect(texte.some((t) => t.startsWith('5 Sterne sind in 98 Einzelwertungen kein einziges Mal gefallen'))).toBe(true);
   });
   it('nennt Preis/Leistung als Doppelung des Geschmacks', () => {
     expect(texte.some((t) => t.startsWith('Preis/Leistung läuft zu 0,71 mit dem Geschmack mit'))).toBe(true);

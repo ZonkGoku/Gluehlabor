@@ -2,6 +2,7 @@
 
 import { aktuelleSprache, t, kriteriumLabel } from '../i18n';
 import { KRITERIEN, type Eintrag, type Gewichte, type Kriterium } from './modell';
+import { halbSterne } from './format';
 import { bewerte } from './scoring';
 
 export interface KriteriumStatistik {
@@ -198,7 +199,7 @@ export function befunde(
   const labels = Object.fromEntries(KRITERIEN.map((k) => [k, kriteriumLabel(labelsDe[k])])) as Record<Kriterium, string>;
   const out: Befund[] = [];
   if (eintraege.length < 3) {
-    return [{ schwere: 'hinweis', text: t('Noch zu wenige Becher für eine belastbare Statistik. Ab drei geht es los.') }];
+    return [{ schwere: 'hinweis', text: t('Noch zu wenige Bewertungen für eine belastbare Statistik. Ab drei geht es los.') }];
   }
   const stats = KRITERIEN.map((k) => kriteriumStatistik(eintraege, k));
   const u = ueberblick(eintraege, gewichte);
@@ -207,7 +208,7 @@ export function befunde(
     if (s.spanne !== null && s.n >= 3 && s.spanne < SPANNE_SCHWELLE) {
       out.push({
         schwere: 'warnung',
-        text: t('Beim {label} habt ihr nur {min} bis {max} vergeben. Die Skala hat zehn Stufen.', { label: labels[s.kriterium], min: s.min ?? '', max: s.max ?? '' }),
+        text: t('Beim {label} habt ihr nur {min} bis {max} Sterne vergeben. Die Skala reicht bis 5 Sterne.', { label: labels[s.kriterium], min: halbSterne(s.min), max: halbSterne(s.max) }),
       });
     }
   }
@@ -215,7 +216,7 @@ export function befunde(
   if (u.einzelnoten >= 20 && u.zehner === 0) {
     out.push({
       schwere: 'warnung',
-      text: t('Die 10 ist in {n} Einzelnoten kein einziges Mal gefallen. Sie darf vergeben werden.', { n: u.einzelnoten }),
+      text: t('5 Sterne sind in {n} Einzelwertungen kein einziges Mal gefallen. Sie dürfen vergeben werden.', { n: u.einzelnoten }),
     });
   }
 
@@ -255,12 +256,12 @@ export function befunde(
   } else if (st.steigung > 0.25) {
     out.push({
       schwere: 'warnung',
-      text: t('Mit jedem weiteren Becher steigt die Note um {n}. Ihr bewertet den Pegel, nicht den Wein.', { n: komma(st.steigung) }),
+      text: t('Mit jedem weiteren Becher steigen die Sterne um {n}. Ihr bewertet den Pegel, nicht den Wein.', { n: komma(st.steigung / 2) }),
     });
   } else {
     out.push({
       schwere: 'gut',
-      text: t('Die Noten steigen nicht mit der Becher-Nr. Der Pegel bewertet nicht mit.'),
+      text: t('Die Sterne steigen nicht mit der Becher-Nr. Der Pegel bewertet nicht mit.'),
     });
   }
 

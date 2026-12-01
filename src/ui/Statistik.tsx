@@ -1,5 +1,5 @@
 import { filtere, saisons } from '../lib/auswertung';
-import { zahl2 } from '../lib/format';
+import { halbSterne, sterneText } from '../lib/format';
 import { KRITERIEN } from '../lib/modell';
 import { befunde, diagnose, kriteriumStatistik, pegel, ueberblick } from '../lib/statistik';
 import { Betreiber, SaisonSchalter } from './bausteine';
@@ -12,6 +12,8 @@ import { t, kriteriumLabel } from '../i18n';
 const STUFEN = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 const pos = (stufe: number) => `${((stufe - 1) / 9) * 100}%`;
 const r2 = (x: number | null) => (x === null ? '–' : x.toFixed(2).replace('-', '−'));
+/** Abstände (Spanne, Streuung) von Punkten in Sterne umgerechnet: ein Stern = 2 Punkte. */
+const stk = (x: number | null) => (x === null ? '–' : (x / 2).toFixed(1));
 
 export function Statistik() {
   const alle = useEintraege();
@@ -42,7 +44,7 @@ export function Statistik() {
           <p class="eyebrow">{t('Prüfer-Selbstkontrolle')}</p>
           <h1>{t('Benutzt ihr die Skala?')}</h1>
           <p class="unterzeile">
-            {t('{a} Becher, {b} Einzelnoten.', { a: u.eintraege, b: u.einzelnoten })}
+            {t('{a} Bewertungen, {b} Einzelwertungen.', { a: u.eintraege, b: u.einzelnoten })}
           </p>
         </div>
         <SaisonSchalter saisons={jahre} wert={saison} onWahl={setSaison} />
@@ -62,13 +64,13 @@ export function Statistik() {
         </section>
 
         <section class="karte">
-          <h2>{t('Genutzte Stufen je Kriterium')}</h2>
+          <h2>{t('Genutzte Sterne je Kriterium')}</h2>
           <div class="skalennutzung">
             <div class="skalenkopf">
               <span />
               <span class="zahlen">
-                {STUFEN.map((s) => (
-                  <span style={{ left: pos(s) }}>{s}</span>
+                {STUFEN.filter((s) => s % 2 === 0).map((s) => (
+                  <span style={{ left: pos(s) }}>{s / 2}</span>
                 ))}
               </span>
               <span style={{ textAlign: 'right' }}>Ø</span>
@@ -76,10 +78,10 @@ export function Statistik() {
             {stats.map((s) => (
               <div
                 class="reihe"
-                title={t('{label}: {min} bis {max}, Ø {mittel}, Stufen {stufen}', { label: kriteriumLabel(LABELS[s.kriterium]), min: s.min ?? '–', max: s.max ?? '–', mittel: zahl2(s.mittel), stufen: s.stufen.join(', ') })}
+                title={t('{label}: {min} bis {max} Sterne, Ø {mittel}', { label: kriteriumLabel(LABELS[s.kriterium]), min: halbSterne(s.min), max: halbSterne(s.max), mittel: sterneText(s.mittel) })}
               >
                 <span class="name">{kriteriumLabel(LABELS[s.kriterium])}</span>
-                <div class="achse" role="img" aria-label={t('{label}: vergeben {stufen}', { label: kriteriumLabel(LABELS[s.kriterium]), stufen: s.stufen.join(', ') || t('nichts') })}>
+                <div class="achse" role="img" aria-label={t('{label}: vergeben {stufen}', { label: kriteriumLabel(LABELS[s.kriterium]), stufen: s.stufen.map(halbSterne).join(', ') || t('nichts') })}>
                   {s.min !== null && s.max !== null && (
                     <div class="band" style={{ left: pos(s.min), width: `calc(${pos(s.max)} - ${pos(s.min)})` }} />
                   )}
@@ -88,13 +90,13 @@ export function Statistik() {
                   ))}
                   {s.mittel !== null && <div class="mittel" style={{ left: pos(s.mittel) }} />}
                 </div>
-                <span class="wert">{zahl2(s.mittel)}</span>
+                <span class="wert">{sterneText(s.mittel)}</span>
               </div>
             ))}
           </div>
           <div class="legende">
             <span>
-              <i style={{ width: '8px', borderRadius: '50%' }} /> {t('vergebene Stufe')}
+              <i style={{ width: '8px', borderRadius: '50%' }} /> {t('vergebene Sterne')}
             </span>
             <span>
               <i class="strich" /> {t('Mittelwert')}
@@ -104,41 +106,24 @@ export function Statistik() {
 
         <section class="karte">
           <h2>{t('Kennzahlen')}</h2>
-          <div style={{ overflowX: 'auto' }}>
-            <table class="tabelle">
-              <thead>
-                <tr>
-                  <th>{t('Kriterium')}</th>
-                  <th class="num">Ø</th>
-                  <th class="num">Min</th>
-                  <th class="num">Max</th>
-                  <th class="num">{t('Spanne')}</th>
-                  <th class="num">{t('Streuung')}</th>
-                  <th class="num">{t('Korr. Geschmack')}</th>
-                  <th>{t('Diagnose')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {stats.map((s) => {
-                  const diag = diagnose(s);
-                  return (
-                    <tr style={{ cursor: 'default' }}>
-                      <td>
-                        <b>{kriteriumLabel(LABELS[s.kriterium])}</b>
-                      </td>
-                      <td class="num">{zahl2(s.mittel)}</td>
-                      <td class="num">{s.min ?? '–'}</td>
-                      <td class="num">{s.max ?? '–'}</td>
-                      <td class="num">{s.spanne ?? '–'}</td>
-                      <td class="num">{zahl2(s.streuung)}</td>
-                      <td class="num">{s.kriterium === 'geschmack' ? '—' : r2(s.korrGeschmack)}</td>
-                      <td class="diagnose">{diag.join(' · ')}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <ul class="m-0 grid list-none grid-cols-[minmax(0,1fr)] gap-2 p-0">
+            {stats.map((s) => {
+              const diag = diagnose(s);
+              return (
+                <li class="min-w-0 rounded-xl border border-[var(--linie)] p-3">
+                  <div class="flex items-baseline justify-between gap-3">
+                    <b>{kriteriumLabel(LABELS[s.kriterium])}</b>
+                    <span class="mono">Ø {sterneText(s.mittel)} ★</span>
+                  </div>
+                  <div class="mono mt-1 text-[13px] text-[var(--text-2)]">
+                    {halbSterne(s.min)}–{halbSterne(s.max)} ★ · {t('Spanne')} {stk(s.spanne)} · {t('Streuung')} {stk(s.streuung)}
+                    {s.kriterium !== 'geschmack' && ` · ${t('Korr. Geschmack')} ${r2(s.korrGeschmack)}`}
+                  </div>
+                  {diag.length > 0 && <div class="diagnose mt-1">{diag.join(' · ')}</div>}
+                </li>
+              );
+            })}
+          </ul>
         </section>
 
         <div class="raster raster-2">
@@ -146,12 +131,12 @@ export function Statistik() {
             <h2>{t('Schmeckt es ab dem dritten besser?')}</h2>
             <div class="pegel" role="list">
               {p.map((x) => (
-                <div class="saeule" role="listitem" title={t('{nr}. Becher: {n}×, Ø {mittel}', { nr: `${x.becherNr}${x.becherNr === 5 ? '+' : ''}`, n: x.anzahl, mittel: zahl2(x.mittel) })}>
+                <div class="saeule" role="listitem" title={t('{nr}. Becher: {n}×, Ø {mittel}', { nr: `${x.becherNr}${x.becherNr === 5 ? '+' : ''}`, n: x.anzahl, mittel: sterneText(x.mittel) })}>
                   <div
                     class={x.mittel === null ? 'fuellung ohne' : 'fuellung'}
                     style={{ height: `${((x.mittel ?? 0.2) / pMax) * 100}%` }}
                   />
-                  <span class="w">{zahl2(x.mittel)}</span>
+                  <span class="w">{sterneText(x.mittel)}</span>
                   <span class="l">
                     {x.becherNr === 5 ? '5.+' : `${x.becherNr}.`} · {x.anzahl}×
                   </span>
@@ -159,7 +144,7 @@ export function Statistik() {
               ))}
             </div>
             <p style={{ fontSize: '13px', color: 'var(--text-2)', margin: '14px 0 0' }}>
-              {t('Steigt die Note mit der Becher-Nr., bewertet ihr den Pegel mit. Dafür muss die Becher-Nr. bei der Erfassung gesetzt sein; die App schlägt sie automatisch vor.')}
+              {t('Steigen die Sterne mit der Becher-Nr., bewertet ihr den Pegel mit. Die App zählt die Becher-Nr. des Abends automatisch mit.')}
             </p>
           </section>
 
@@ -168,19 +153,19 @@ export function Statistik() {
             <div class="raster raster-kpi" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
               <div class="kpi" style={{ padding: 0 }}>
                 <div class="wert">{u.zehner}</div>
-                <div class="label">{t('mal die 10')}</div>
+                <div class="label">{t('mal 5 Sterne')}</div>
               </div>
               <div class="kpi" style={{ padding: 0 }}>
                 <div class="wert">{u.einsOderZwei}</div>
-                <div class="label">{t('mal eine 1 oder 2')}</div>
+                <div class="label">{t('mal 1 Stern oder weniger')}</div>
               </div>
               <div class="kpi" style={{ padding: 0 }}>
-                <div class="wert">{zahl2(u.beste)}</div>
-                <div class="label">{t('beste Gesamtnote')}</div>
+                <div class="wert">{sterneText(u.beste)} ★</div>
+                <div class="label">{t('beste Gesamtwertung')}</div>
               </div>
               <div class="kpi" style={{ padding: 0 }}>
-                <div class="wert">{zahl2(u.schlechteste)}</div>
-                <div class="label">{t('schlechteste Gesamtnote')}</div>
+                <div class="wert">{sterneText(u.schlechteste)} ★</div>
+                <div class="label">{t('schlechteste Gesamtwertung')}</div>
               </div>
             </div>
           </section>
