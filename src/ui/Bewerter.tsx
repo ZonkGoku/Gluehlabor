@@ -58,7 +58,7 @@ export function Bewerter() {
   if (!alle) return null;
   const saison = standardSaison(alle, new Date().getFullYear());
   const tabelle = baueBewerterTabelle(alle, saison);
-  const meine = ich ? tabelle.find((z) => z.geraet === ich) : undefined;
+  const meine = ich ? tabelle.find((z) => z.geraete.includes(ich)) : undefined;
   return (
     <div class="nm">
       <a href="#/rangliste" class="mb-1 inline-block min-h-[44px] py-3 text-gold-300 no-underline">
@@ -105,7 +105,7 @@ export function Bewerter() {
           </div>
           <ol class="m-0 list-none divide-y divide-[var(--nm-rand)] p-0">
             {tabelle.map((z) => (
-              <Zeile z={z} ich={z.geraet === ich} />
+              <Zeile z={z} ich={!!ich && z.geraete.includes(ich)} />
             ))}
           </ol>
         </section>
