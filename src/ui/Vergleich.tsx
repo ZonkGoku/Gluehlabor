@@ -58,37 +58,25 @@ export function Vergleich() {
               {t('Noch kein Stand in zwei Saisons.', { jahr: jahre[0] })}
             </p>
           )}
-          <div style={{ overflowX: 'auto' }}>
-            <table class="tabelle" style={{ cursor: 'default' }}>
-              <thead>
-                <tr>
-                  <th>{t('Stand')}</th>
-                  {jahre.map((j) => (
-                    <th class="num">{j}</th>
+          <ul class="grid list-none gap-2 p-0 m-0 grid-cols-[minmax(0,1fr)]">
+            {mehrfach.map((x) => (
+              <li class="min-w-0 rounded-xl border border-[var(--linie)] p-3">
+                <div class="flex flex-wrap items-baseline justify-between gap-x-3">
+                  <b class="min-w-0 break-words">{x.stand}</b>
+                  <span class={`entwicklung ${x.entwicklung}`}>{t(ENTWICKLUNG[x.entwicklung])}</span>
+                </div>
+                {x.markt && <small class="block text-[var(--text-2)]">{x.markt}</small>}
+                <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px]">
+                  {jahre.filter((j) => x.jeSaison[j] !== undefined).map((j) => (
+                    <span class="mono">
+                      {j}: <b>{sterneText(x.jeSaison[j])}</b>
+                    </span>
                   ))}
-                  <th class="num">±</th>
-                  <th>{t('Status')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {w.map((x) => (
-                  <tr style={{ cursor: 'default' }}>
-                    <td class="standzelle">
-                      <b>{x.stand}</b>
-                      <small>{x.markt}</small>
-                    </td>
-                    {jahre.map((j) => (
-                      <td class="num">{x.jeSaison[j] === undefined ? '–' : sterneText(x.jeSaison[j])}</td>
-                    ))}
-                    <td class="num">{differenz(x.differenz)}</td>
-                    <td>
-                      <span class={`entwicklung ${x.entwicklung}`}>{t(ENTWICKLUNG[x.entwicklung])}</span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                  <span class="mono text-[var(--text-2)]">{differenz(x.differenz)}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
         </section>
 
         {listen.map((l, i) => (
