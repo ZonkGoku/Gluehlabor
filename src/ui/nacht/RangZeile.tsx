@@ -6,8 +6,10 @@ import { SterneZeile } from './SterneWert';
 import type { PreisKlasse } from '../../lib/preisklasse';
 import { t } from '../../i18n';
 import { stufe } from './Ticket';
+import { SorteIcon } from './SorteIcon';
+import type { Sorte } from '../../lib/modell';
 
-export function RangZeile({ zeile, ort, href, anzahl, siegel = false, deal = false, bild, preis, preisKlasse }: { zeile: Zeile; ort?: string; href?: string; anzahl?: number; siegel?: boolean; deal?: boolean; bild?: string; preis?: string | null; preisKlasse?: PreisKlasse | null }) {
+export function RangZeile({ zeile, ort, href, anzahl, siegel = false, deal = false, bild, sorte, preis, preisKlasse }: { zeile: Zeile; ort?: string; href?: string; anzahl?: number; siegel?: boolean; deal?: boolean; bild?: string; sorte?: Sorte; preis?: string | null; preisKlasse?: PreisKlasse | null }) {
   const { eintrag: e, wertung: w, rang } = zeile;
   const s = stufe(rang);
   return (
@@ -22,7 +24,16 @@ export function RangZeile({ zeile, ort, href, anzahl, siegel = false, deal = fal
       >
         {rang ?? '–'}
       </span>
-      {bild && <img src={bild} alt="" loading="lazy" decoding="async" class="size-12 shrink-0 rounded-xl border border-rand object-cover" />}
+      {bild ? (
+        <img src={bild} alt="" loading="lazy" decoding="async" class="size-12 shrink-0 rounded-xl border border-rand object-cover" />
+      ) : (
+        // Ohne Foto steht dort die Sorte, die für diesen Eintrag oder Stand gewählt wurde (Rot, Weiß, Alkoholfrei …)
+        (sorte ?? e.sorte) && (
+          <span class="grid size-12 shrink-0 place-items-center rounded-xl border border-rand bg-flaeche text-eis" aria-hidden="true">
+            <SorteIcon sorte={(sorte ?? e.sorte) as Sorte} groesse={34} />
+          </span>
+        )
+      )}
       <span class="min-w-0 flex-1">
         <span class="flex items-center gap-1.5">
           <span class="line-clamp-2 break-words text-[17px] font-semibold leading-tight">{e.stand}</span>

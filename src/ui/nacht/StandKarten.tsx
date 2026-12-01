@@ -6,8 +6,19 @@ import { dealAlsZeile, standAlsZeile, type Quelle, type Stand } from '../../lib/
 import { fotoAdresse } from '../../daten/fotos';
 import { MARKTLISTE } from '../stammdaten';
 import type { PreisKlasse } from '../../lib/preisklasse';
+import type { Sorte } from '../../lib/modell';
 import { RangZeile } from './RangZeile';
 import { TopKarte } from './Ticket';
+
+/** Häufigste Sorte unter den Bewertungen eines Stands (bei Gleichstand die zuerst gezählte). */
+export function standSorte(s: Stand): Sorte | undefined {
+  const zaehler = new Map<Sorte, number>();
+  for (const e of s.bewertungen) if (e.sorte) zaehler.set(e.sorte, (zaehler.get(e.sorte) ?? 0) + 1);
+  let best: Sorte | undefined;
+  let max = 0;
+  for (const [k, n] of zaehler) if (n > max) [best, max] = [k, n];
+  return best;
+}
 
 export const standHref = (s: Stand) => `#/stand/${encodeURIComponent(s.id)}`;
 
@@ -47,13 +58,13 @@ export function StandZeile({ stand, preisKlasse }: { stand: Stand; preisKlasse?:
   const zeile = standAlsZeile(stand);
   // Das neueste Foto der Community (vom Server) als kleine Vorschau
   const mitFoto = stand.bewertungen.find((e) => e.foto);
-  return <RangZeile zeile={zeile} ort={stand.stadt ?? ortText(MARKTLISTE, zeile.eintrag)} href={standHref(stand)} anzahl={stand.wert.anzahl} siegel={stand.pruefstelle.anzahl > 0} deal={stand.deal.top} bild={mitFoto ? fotoAdresse(mitFoto, true) : undefined} preis={stand.preis.median !== null ? euro(stand.preis.median) : null} preisKlasse={preisKlasse} />;
+  return <RangZeile zeile={zeile} ort={stand.stadt ?? ortText(MARKTLISTE, zeile.eintrag)} href={standHref(stand)} anzahl={stand.wert.anzahl} siegel={stand.pruefstelle.anzahl > 0} deal={stand.deal.top} bild={mitFoto ? fotoAdresse(mitFoto, true) : undefined} sorte={standSorte(stand)} preis={stand.preis.median !== null ? euro(stand.preis.median) : null} preisKlasse={preisKlasse} />;
 }
 
 /** Zeile der Ansicht „Günstigste": der Preis steht vorn (Rang nach Preis), die Note bleibt sichtbar. */
 export function PreisZeile({ stand, rang, preisKlasse }: { stand: Stand; rang: number; preisKlasse?: PreisKlasse | null }) {
   const zeile = { ...standAlsZeile(stand), rang };
-  return <RangZeile zeile={zeile} ort={stand.stadt ?? ortText(MARKTLISTE, zeile.eintrag)} href={standHref(stand)} anzahl={stand.wert.anzahl} siegel={stand.pruefstelle.anzahl > 0} deal={stand.deal.top} preis={stand.preis.median !== null ? euro(stand.preis.median) : null} preisKlasse={preisKlasse} />;
+  return <RangZeile zeile={zeile} ort={stand.stadt ?? ortText(MARKTLISTE, zeile.eintrag)} href={standHref(stand)} anzahl={stand.wert.anzahl} siegel={stand.pruefstelle.anzahl > 0} deal={stand.deal.top} sorte={standSorte(stand)} preis={stand.preis.median !== null ? euro(stand.preis.median) : null} preisKlasse={preisKlasse} />;
 }
 
 /** Zeile der Top-Deals-Liste: Preis-Leistung statt Gesamtnote, dazu der übliche Preis. */
@@ -69,6 +80,7 @@ export function DealZeile({ stand }: { stand: Stand }) {
       anzahl={stand.wert.anzahl}
       siegel={stand.pruefstelle.anzahl > 0}
       deal={stand.deal.top}
+      sorte={standSorte(stand)}
     />
   );
 }
