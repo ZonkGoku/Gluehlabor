@@ -38,7 +38,23 @@ describe('Abzeichen', () => {
     expect(a.erreicht).toBe(false);
     expect(a.stand).toBe(9);
     expect(erreicht([...meine, b()]).has('stammgast')).toBe(true);
-    expect(berechneAbzeichen(Array.from({ length: 14 }, () => b()), [], LISTE).find((x) => x.id === 'stammgast')!.stand).toBe(10);
+    // Stufen: 10 Bronze, 25 Silber, 50 Gold; der Fortschritt zählt bis zur nächsten Stufe
+    const bei14 = berechneAbzeichen(Array.from({ length: 14 }, () => b()), [], LISTE).find((x) => x.id === 'stammgast')!;
+    expect(bei14).toMatchObject({ level: 1, maxLevel: 3, ziel: 25, stand: 14 });
+  });
+  it('Stufen Bronze, Silber, Gold; Abzeichen ohne Stufen hat nur eine (Gold)', () => {
+    const st = (n: number) => berechneAbzeichen(Array.from({ length: n }, () => b()), [], LISTE).find((x) => x.id === 'stammgast')!;
+    expect([st(9).level, st(10).level, st(25).level, st(50).level, st(80).level]).toEqual([0, 1, 2, 3, 3]);
+    expect(st(80)).toMatchObject({ ziel: 50, stand: 50, erreicht: true });
+    const erster = berechneAbzeichen([b()], [], LISTE).find((x) => x.id === 'erster-schluck')!;
+    expect(erster).toMatchObject({ level: 1, maxLevel: 1, erreicht: true });
+  });
+  it('neue Abzeichen zählen auch eine höhere Stufe', () => {
+    const meine = Array.from({ length: 10 }, () => b());
+    const neu = neueAbzeichen(meine, meine, LISTE, meine[9].id);
+    expect(neu.map((x) => x.id)).toContain('stammgast'); // 9 → 10: Bronze
+    const mehr = Array.from({ length: 11 }, () => b());
+    expect(neueAbzeichen(mehr, mehr, LISTE, mehr[10].id).map((x) => x.id)).not.toContain('stammgast'); // schon Bronze
   });
   it('Städtereise: drei verschiedene Städte', () => {
     const e = [b({ stadt: 'Hamburg' }), b({ stadt: 'München', markt: 'Marienplatz' }), b({ stadt: 'Köln', markt: 'Dom' })];

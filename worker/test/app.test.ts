@@ -880,7 +880,7 @@ describe('Mehrere Bewertungen desselben Stands', () => {
 });
 
 describe('Eigene Bewertung ändern', () => {
-  const aendern = (g: { auth: string } | null, body: Record<string, unknown>) => ruf('POST', '/api/becher/aendern', { ...(g ? { auth: g.auth } : {}), body });
+  const aendern = (g: { auth: string } | null, body: Record<string, unknown>, jetzt?: number) => ruf('POST', '/api/becher/aendern', { ...(g ? { auth: g.auth } : {}), body, ...(jetzt ? { jetzt } : {}) });
   const neueNoten = { ...leereNoten(), geschmack: 4, geruch: 10, preisLeistung: 6 };
 
   it('ändert Noten, Preis, Größe, Sorte und Notiz; Stand, Ort und Zeitpunkt bleiben; neue Sync-Nummer', async () => {
@@ -894,6 +894,15 @@ describe('Eigene Bewertung ändern', () => {
     expect(nachher.noten).toMatchObject({ geschmack: 4, geruch: 10, preisLeistung: 6, temperatur: null });
     expect(nachher.seq).toBeGreaterThan(vorher.seq);
     expect((await liste(`?nach=${vorher.seq}`)).json.eintraege.map((e: any) => e.id)).toContain('aendern-1234');
+  });
+  it('nur 20 Minuten lang nach dem Absenden: danach 410', async () => {
+    const g = await geraet();
+    await sende(g, [becher({ id: 'frist-1234567', sorte: 'rot' })]);
+    const body = { id: 'frist-1234567', noten: neueNoten, preis: 5.5 };
+    expect((await aendern(g, body, JETZT + 19 * 60_000)).status).toBe(200);
+    const spaet = await aendern(g, body, JETZT + 21 * 60_000);
+    expect(spaet.status).toBe(410);
+    expect(spaet.json.fehler ?? spaet.json.error ?? JSON.stringify(spaet.json)).toMatch(/20 Minuten/);
   });
   it('fehlende Felder werden gelöscht (Größe, Sorte, Notiz)', async () => {
     const g = await geraet();

@@ -38,23 +38,25 @@ export function ergebnisVon(rennen: Rennen, teilnehmer: readonly Teilnehmer[], e
   };
 }
 
-export const RENNEN_STAMM = 3;
-export const RENNEN_GRUPPE = 3;
-export const RENNEN_DAUERLAUF = 5;
+const STUFEN3 = [1, 3, 5];
 
 export function berechneRennenAbzeichen(rennen: readonly RennenErgebnis[]): Abzeichen[] {
-  const a = (id: string, name: string, text: string, symbol: string, ziel: number, stand: number): Abzeichen => ({ id, name, text, symbol, ziel, stand: Math.min(stand, ziel), erreicht: stand >= ziel });
+  const a = (id: string, name: string, text: string, symbol: string, stufen: number[], stand: number): Abzeichen => {
+    const level = stufen.filter((z) => stand >= z).length;
+    const ziel = stufen[Math.min(level, stufen.length - 1)];
+    return { id, name, text, symbol, stufen, level, maxLevel: stufen.length, ziel, stand: Math.min(stand, ziel), erreicht: level >= 1 };
+  };
   const meisteFahrer = Math.max(0, ...rennen.map((r) => r.fahrer));
   const meisteSchritte = Math.max(0, ...rennen.map((r) => r.schritte));
   const gewonnen = rennen.filter((r) => r.gewonnen);
   return [
-    a('r-start', 'Auf die Plätze', 'Ein Rennen starten oder beitreten', 'ziel', 1, rennen.length),
-    a('r-gruppe', 'Rennstall', 'Mit mindestens 3 Fahrern fahren', 'leute', RENNEN_GRUPPE, meisteFahrer),
-    a('r-lauf', 'Dauerläufer', '5 Schritte in einem Rennen', 'uhr', RENNEN_DAUERLAUF, meisteSchritte),
-    a('r-spitze', 'Spitzenreiter', 'Ein Rennen anführen', 'flamme', 1, rennen.some((r) => r.platz === 1 && r.schritte > 0 && r.fahrer > 1) ? 1 : 0),
-    a('r-ziel', 'Im Ziel', 'Mit dem Schlitten ins Ziel kommen', 'haken', 1, rennen.some((r) => r.imZiel) ? 1 : 0),
-    a('r-sieger', 'Sieger', 'Ein Rennen gewinnen', 'pokal', 1, gewonnen.length),
-    a('r-foto', 'Fotofinish', 'Gewinnen, obwohl jemand einen Schritt vor dem Ziel war', 'siegel', 1, gewonnen.some((r) => r.zweiter !== null && r.zweiter >= r.ziel - 1) ? 1 : 0),
-    a('r-stamm', 'Stammfahrer', '3 Rennen mitfahren', 'profil', RENNEN_STAMM, rennen.length),
+    a('r-start', 'Auf die Plätze', 'Ein Rennen starten oder beitreten', 'ziel', [1], rennen.length),
+    a('r-gruppe', 'Rennstall', 'Mit mindestens {n} Fahrern fahren', 'leute', [3, 6, 10], meisteFahrer),
+    a('r-lauf', 'Dauerläufer', '{n} Schritte in einem Rennen', 'uhr', [5, 10, 20], meisteSchritte),
+    a('r-spitze', 'Spitzenreiter', '{n} Mal ein Rennen anführen', 'flamme', STUFEN3, rennen.filter((r) => r.platz === 1 && r.schritte > 0 && r.fahrer > 1).length),
+    a('r-ziel', 'Im Ziel', '{n} Mal mit dem Schlitten ins Ziel kommen', 'haken', STUFEN3, rennen.filter((r) => r.imZiel).length),
+    a('r-sieger', 'Sieger', '{n} Rennen gewinnen', 'pokal', STUFEN3, gewonnen.length),
+    a('r-foto', 'Fotofinish', '{n} Mal gewinnen, obwohl jemand einen Schritt vor dem Ziel war', 'siegel', [1, 2, 3], gewonnen.filter((r) => r.zweiter !== null && r.zweiter >= r.ziel - 1).length),
+    a('r-stamm', 'Stammfahrer', '{n} Rennen mitfahren', 'profil', [3, 5, 10], rennen.length),
   ];
 }

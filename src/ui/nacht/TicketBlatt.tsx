@@ -65,7 +65,7 @@ export function TicketBlatt({ id, onNaechster, onNochmal }: { id: string; onNaec
             </span>
             <span class="min-w-0 flex-1">
               <span class="etikett !text-gold-300">{t('Neues Abzeichen')}</span>
-              <b class="block text-lg leading-tight">{neu.map((x) => t(x.name)).join(', ')}</b>
+              <b class="block text-lg leading-tight">{neu.map((x) => (x.maxLevel > 1 ? `${t(x.name)} · ${t(['', 'Bronze', 'Silber', 'Gold'][Math.min(x.level, 3)])}` : t(x.name))).join(', ')}</b>
             </span>
             <span aria-hidden="true" class="text-xl text-gold-300">→</span>
           </a>

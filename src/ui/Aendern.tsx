@@ -4,11 +4,14 @@ import { db, type LokalerEintrag } from '../daten/db';
 import { synchronisiere } from '../daten/sync';
 import { aktuelleSprache, kriteriumLabel, t } from '../i18n';
 import { euro, sterneText } from '../lib/format';
-import { KRITERIEN, type Kriterium, type Noten } from '../lib/modell';
+import { kannNochAendern } from '../lib/community';
+import { KRITERIEN, type Kriterium, type Noten, type Sorte } from '../lib/modell';
 import { ortText } from '../lib/orte';
 import { berechnePreisLeistung, MENGEN, PREIS_MAX, PREIS_MIN, referenzPreis, vergleichbar } from '../lib/preisleistung';
 import { bewerte } from '../lib/scoring';
 import { useEintraege, useGeraetId, useGewichte } from './daten';
+import { useJetzt } from './hooks';
+import { SortenWahl } from './nacht/SortenWahl';
 import { Sterne } from './nacht/SterneWert';
 import { NotenZeile } from './NotenZeile';
 import { ANKER, MARKTLISTE } from './stammdaten';
@@ -23,13 +26,14 @@ function Formular({ e, bestand }: { e: LokalerEintrag; bestand: LokalerEintrag[]
   const [noten, setNoten] = useState<Noten>({ ...e.noten });
   const [preisText, setPreisText] = useState(e.preis !== undefined ? String(e.preis).replace('.', ',') : '');
   const [menge, setMenge] = useState<number | undefined>(e.menge);
+  const [sorte, setSorte] = useState<Sorte | undefined>(e.sorte);
   const [notiz, setNotiz] = useState(e.notiz ?? '');
   const [hilfeOffen, setHilfeOffen] = useState<Kriterium | null>(null);
   const [fehler, setFehler] = useState('');
   const preis = leseEuro(preisText);
   const stadt = e.stadt ?? undefined;
   const referenz = useMemo(() => referenzPreis(bestand, stadt, MARKTLISTE), [bestand, stadt]);
-  const plAuto = useMemo(() => berechnePreisLeistung(noten, gewichte, preis, menge, referenz, e.sorte), [noten, gewichte, preis, menge, referenz, e.sorte]);
+  const plAuto = useMemo(() => berechnePreisLeistung(noten, gewichte, preis, menge, referenz, sorte), [noten, gewichte, preis, menge, referenz, sorte]);
   const gesamt = useMemo(() => bewerte({ ...noten, preisLeistung: plAuto }, gewichte), [noten, plAuto, gewichte]);
   const bewertet = KRITERIEN.filter((k) => k !== 'preisLeistung' && noten[k] !== null).length;
 
@@ -37,7 +41,7 @@ function Formular({ e, bestand }: { e: LokalerEintrag; bestand: LokalerEintrag[]
     if (bewertet === 0) return setFehler(t('Mindestens ein Stern ist nötig.'));
     if (preis === undefined) return setFehler(t('Der Preis fehlt oder passt nicht (zwischen {a} und {b} Euro).', { a: PREIS_MIN, b: PREIS_MAX }));
     setFehler('');
-    const neu: Partial<LokalerEintrag> = { noten: { ...noten, preisLeistung: plAuto }, preis, menge, notiz: notiz.trim() || undefined };
+    const neu: Partial<LokalerEintrag> = { noten: { ...noten, preisLeistung: plAuto }, preis, menge, sorte, notiz: notiz.trim() || undefined };
     // Noch nicht beim Server (offen oder abgelehnt): geht als ganze Bewertung (noch einmal) hin. Schon dort: als Änderung.
     if (e.sync === 'fertig') Object.assign(neu, { aenderung: true, syncFehler: undefined });
     else Object.assign(neu, { sync: 'offen', syncFehler: undefined });
@@ -77,6 +81,8 @@ function Formular({ e, bestand }: { e: LokalerEintrag; bestand: LokalerEintrag[]
         </div>
       </section>
 
+      <SortenWahl sorte={sorte} setze={(x) => setSorte(sorte === x ? undefined : x)} />
+
       <section class="noten" aria-label={t('Sterne')}>
         <p class="noten-kopf">{t('Sterne')}</p>
         {KRITERIEN.map((k) => (
@@ -94,7 +100,7 @@ function Formular({ e, bestand }: { e: LokalerEintrag; bestand: LokalerEintrag[]
               .sort((x, y) => y.stufe - x.stufe)}
             hilfeText={
               k === 'preisLeistung'
-                ? !vergleichbar(e.sorte)
+                ? !vergleichbar(sorte)
                   ? t('Alkoholfreies und Feuerzangenbowle lassen sich preislich nicht vergleichen: keine Preis-Leistung.')
                   : t('¼ Stern je Euro über oder unter dem üblichen Preis ({ref}{stadt}).', { ref: euro(referenz), stadt: stadt ? ` ${t('in')} ${stadt}` : '' })
                 : undefined
@@ -121,7 +127,7 @@ function Formular({ e, bestand }: { e: LokalerEintrag; bestand: LokalerEintrag[]
           </span>
         </div>
         <button type="button" class="speichern" disabled={bewertet === 0} onClick={() => void speichern()}>
-          {t('Änderung speichern')}
+          {t('Speichern')}
         </button>
       </footer>
     </div>
@@ -131,6 +137,7 @@ function Formular({ e, bestand }: { e: LokalerEintrag; bestand: LokalerEintrag[]
 export function Aendern({ id }: { id: string }) {
   const alle = useEintraege();
   const ich = useGeraetId();
+  const jetzt = useJetzt();
   if (!alle) return null;
   const e = alle.find((x) => x.id === id);
   if (!e || e.geraet !== ich || e.sync === 'bestand') {
@@ -138,6 +145,18 @@ export function Aendern({ id }: { id: string }) {
       <div class="nm">
         <div class="glas rounded-3xl p-6 text-center">
           <p class="m-0 text-[17px] text-eis">{t('Diese Bewertung kannst du nicht ändern.')}</p>
+          <a href="#/meine" class="mt-3 inline-block font-semibold text-gold-300 no-underline">
+            {t('Zu meinen Bewertungen')}
+          </a>
+        </div>
+      </div>
+    );
+  }
+  if (!kannNochAendern(e, jetzt)) {
+    return (
+      <div class="nm">
+        <div class="glas rounded-3xl p-6 text-center">
+          <p class="m-0 text-[17px] text-eis">{t('Änderungen sind nur 20 Minuten nach dem Speichern möglich.')}</p>
           <a href="#/meine" class="mt-3 inline-block font-semibold text-gold-300 no-underline">
             {t('Zu meinen Bewertungen')}
           </a>

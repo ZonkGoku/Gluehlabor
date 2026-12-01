@@ -52,7 +52,7 @@ describe('berechneRennenAbzeichen', () => {
   });
   it('Fortschritt zählt hoch, bleibt aber bei Ziel stehen', () => {
     const a = berechneRennenAbzeichen([lauf({}), lauf({}), lauf({}), lauf({}), lauf({})]);
-    expect(id(a, 'r-stamm')).toMatchObject({ erreicht: true, stand: 3, ziel: 3 });
+    expect(id(a, 'r-stamm')).toMatchObject({ erreicht: true, level: 2, stand: 5, ziel: 10 });
     expect(id(berechneRennenAbzeichen([lauf({ schritte: 2 })]), 'r-lauf')).toMatchObject({ erreicht: false, stand: 2, ziel: 5 });
     expect(id(berechneRennenAbzeichen([lauf({ fahrer: 4 })]), 'r-gruppe')).toMatchObject({ erreicht: true });
   });

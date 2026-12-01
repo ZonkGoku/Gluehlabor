@@ -6,7 +6,9 @@ import { sterne1, bewerte } from '../lib/scoring';
 import { gruppenwert, standId } from '../lib/staende';
 import { ortText } from '../lib/orte';
 import { Betreiber, datumKurz } from './bausteine';
+import { kannNochAendern } from '../lib/community';
 import { useEintraege, useGeraetId, useGewichte } from './daten';
+import { useJetzt } from './hooks';
 import { SterneZeile } from './nacht/SterneWert';
 import { MARKTLISTE } from './stammdaten';
 import { KopfIcon } from './nacht/KopfIcon';
@@ -16,6 +18,7 @@ export function MeineBewertungen() {
   const alle = useEintraege();
   const ich = useGeraetId();
   const gewichte = useGewichte();
+  const jetzt = useJetzt();
   if (!alle) return null;
   const meine = alle.filter((e) => e.geraet === ich && e.sync !== 'bestand' && !e.id.startsWith('import-')).sort((a, b) => b.erstelltAm - a.erstelltAm);
 
@@ -80,9 +83,13 @@ export function MeineBewertungen() {
                       </span>
                       <SterneZeile wert={bewerte(e.noten, gewichte).gesamt} />
                     </a>
-                    <a href={`#/aendern/${encodeURIComponent(e.id)}`} aria-label={t('Ändern')} title={t('Ändern')} class="grid size-11 shrink-0 place-items-center rounded-full text-dunst no-underline hover:text-gold-300">
-                      <Symbol name="stift" groesse={20} />
-                    </a>
+                    {kannNochAendern(e, jetzt) ? (
+                      <a href={`#/aendern/${encodeURIComponent(e.id)}`} aria-label={t('Ändern')} title={t('Ändern')} class="grid size-11 shrink-0 place-items-center rounded-full text-dunst no-underline hover:text-gold-300">
+                        <Symbol name="stift" groesse={20} />
+                      </a>
+                      ) : (
+                      <span class="size-11 shrink-0" aria-hidden="true" />
+                    )}
                   </div>
                   {e.sync === 'abgelehnt' && <p class="m-0 pb-1 pr-3 text-sm font-semibold text-[var(--warnung)]">{t('Nicht angenommen: {grund}', { grund: t(e.syncFehler ?? 'Grund unbekannt') })}</p>}
                   {e.sync === 'offen' && <p class="m-0 pb-2 pr-3 text-xs text-dunst">{e.syncFehler ? t(e.syncFehler) : t('Wird gesendet, sobald Netz da ist.')}</p>}

@@ -1413,11 +1413,11 @@ html[data-lite] .animate-funkeln {
 }
 html[data-lite] .animate-puls,
 html[data-lite] .animate-schimmer,
-html[data-lite] .schlitten-zug {
-  display: none;
-}
 html[data-lite] .kamel-wippen {
   animation: none !important;
+}
+html[data-lite] .schlitten-zug {
+  display: none;
 }
 html[data-lite] .glas,
 html[data-lite] .glas-stark,

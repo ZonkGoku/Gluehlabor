@@ -67,24 +67,15 @@ export function Geruest({ route, children, ohneNavigation = false }: { route: st
             <SpracheKnopf />
             {breit && <MenueKnopf />}
             {breit && <ThemeKnopf />}
-            {/* Wer schon bewertet hat, kommt von überall mit einem Tipp zu seinen Bewertungen. Am Telefon ersetzt das Symbol die Hilfe (die steht unter „Mehr“). */}
-            {darf && (
-              <a
-                class="glas inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-gold-300 no-underline transition duration-200 hover:shadow-glut"
-                href="#/meine"
-                aria-label={t('Meine Bewertungen')}
-                aria-current={route === 'meine' ? 'page' : undefined}
-                title={t('Meine Bewertungen')}
-              >
-                <Symbol name="stern" groesse={18} />
-                <b class="font-display text-lg leading-none tracking-wide">{meineAnzahl}</b>
-              </a>
-            )}
-            {(!darf || breit) && (
+            {breit && (
               <a class={ICONKNOPF} href="#/spickzettel" aria-label={t('Hilfe & Regeln')}>
                 <Symbol name="spickzettel" groesse={20} />
               </a>
             )}
+            {/* „Ich“ (Profil, Pass, Einstellungen, Hilfe) steht oben rechts; unten in der Leiste stehen dafür „Meine“ Bewertungen. */}
+            <a class={ICONKNOPF} href="#/profil" aria-label={t('Ich')} title={t('Ich')} aria-current={route === 'profil' ? 'page' : undefined}>
+              <Symbol name="profil" groesse={20} />
+            </a>
           </header>
           {!ohneNavigation && <Navigation route={route} />}
         </>

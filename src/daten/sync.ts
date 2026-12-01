@@ -118,8 +118,8 @@ async function sendeAenderungen(geraet: Awaited<ReturnType<typeof holeGeraet>>):
       if (err instanceof ApiFehler && err.status === 404) {
         // Die Bewertung gibt es auf dem Server nicht mehr (ausgeblendet): nichts mehr zu senden.
         await db.eintraege.update(e.id, { aenderung: undefined });
-      } else if (err instanceof ApiFehler && err.status === 422) {
-        // Der Server mag die Änderung nicht: Grund merken, die Änderung gilt dann nur auf diesem Gerät.
+      } else if (err instanceof ApiFehler && (err.status === 422 || err.status === 410)) {
+        // Der Server mag die Änderung nicht (oder die 20 Minuten sind vorbei): Grund merken, die Änderung gilt dann nur auf diesem Gerät.
         await db.eintraege.update(e.id, { aenderung: undefined, syncFehler: err.message });
       } else {
         throw err;

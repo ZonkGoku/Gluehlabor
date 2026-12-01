@@ -30,6 +30,7 @@ const RENNEN_MAX = 50;
 const RENNEN_FARBEN = 8;
 const FAHRZEUGE = 4;
 const AVATARE = 10;
+const AENDERN_FRIST_MS = 20 * 60 * 1000;
 const RENNEN_DAUER_MS = 14 * 24 * 60 * 60 * 1000;
 const MIN_MS = 60_000;
 const STUNDE_MS = 3_600_000;
@@ -513,6 +514,9 @@ function route(Anfrage $a, Db $db, array $env, string $pfad, string $methode, in
         $z = $db->eins('SELECT * FROM becher WHERE id = ? AND geraet_id = ? AND versteckt = 0', [$b['id'], $g['id']]);
         if (!$z) {
             throw new HttpFehler(404, 'Bewertung nicht gefunden.');
+        }
+        if ($jetzt - (int) $z['eingegangen_am'] > AENDERN_FRIST_MS) {
+            throw new HttpFehler(410, 'Änderungen sind nur 20 Minuten lang möglich.');
         }
         $roh = alsEintrag($z);
         $roh['noten'] = $b['noten'] ?? null;

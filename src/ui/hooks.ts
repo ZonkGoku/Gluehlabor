@@ -34,3 +34,13 @@ export function useAktuell(sekunden = 20): void {
     return () => clearInterval(t);
   }, [sekunden]);
 }
+
+/** Aktuelle Zeit, die sich alle `sekunden` erneuert (z. B. damit „Ändern“ nach 20 Minuten verschwindet). */
+export function useJetzt(sekunden = 30): number {
+  const [jetzt, setJetzt] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setJetzt(Date.now()), sekunden * 1000);
+    return () => clearInterval(t);
+  }, [sekunden]);
+  return jetzt;
+}

@@ -4,10 +4,10 @@ import { HAT_SERVER } from '../daten/config';
 import { leseEinstellung } from '../daten/db';
 import { fotoAdresse, loescheFoto, macheFotoOeffentlich, macheFotoPrivat } from '../daten/fotos';
 import { versteckeFoto } from '../daten/moderation';
-import { useLive } from './hooks';
+import { useJetzt, useLive } from './hooks';
 import { MELDEGRUENDE, meldeBecher } from '../daten/sync';
 import { ankerFuer } from '../lib/anker';
-import { istPruefstelle } from '../lib/community';
+import { istPruefstelle, kannNochAendern } from '../lib/community';
 import { filtere } from '../lib/auswertung';
 import { baueStaende } from '../lib/staende';
 import { euro } from '../lib/format';
@@ -41,6 +41,7 @@ export function Detail({ id }: { id: string }) {
   const alle = useEintraege();
   const gewichte = useGewichte();
   const geraetId = useGeraetId();
+  const jetzt = useJetzt();
   const [fotoUrl, setFotoUrl] = useState<string | null>(null);
   const [meldenOffen, setMeldenOffen] = useState(false);
   const [grund, setGrund] = useState('spam');
@@ -187,7 +188,7 @@ export function Detail({ id }: { id: string }) {
               </button>
             </p>
           )}
-          {e.geraet === geraetId && e.sync !== 'bestand' && (
+          {e.geraet === geraetId && e.sync !== 'bestand' && kannNochAendern(e, jetzt) && (
             <p style={{ margin: '14px 0 0' }}>
               <a class="pillknopf" href={`#/aendern/${encodeURIComponent(e.id)}`}>
                 {t('Bewertung ändern')}

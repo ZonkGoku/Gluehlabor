@@ -9,7 +9,7 @@
 // - Das Prüfstellen-Siegel gibt es nur über einen Code, den David und Philip kennen.
 // - Ausgeblendete Becher werden als Platzhalter ausgeliefert, damit Geräte sie entfernen.
 
-import { pruefeEinreichung, pruefeName, pruefeText, saeubere, GRENZEN } from '../../src/lib/community';
+import { AENDERN_FRIST_MS, pruefeEinreichung, pruefeName, pruefeText, saeubere, GRENZEN } from '../../src/lib/community';
 import type { D1Like } from './db';
 
 export interface Env {
@@ -211,6 +211,7 @@ interface BecherZeile {
   preis_leistung: number | null;
   becher: number | null;
   erstellt_am: number;
+  eingegangen_am: number;
   versteckt: number;
   /** Nur in der Liste: Zeitpunkt des sichtbaren Fotos, sonst null */
   foto_am?: number | null;
@@ -465,6 +466,7 @@ async function route(request: Request, env: Env, pfad: string, methode: string, 
     if (typeof b.id !== 'string') throw new HttpFehler(400, 'Bewertung nötig.');
     const z = await db.prepare('SELECT * FROM becher WHERE id = ? AND geraet_id = ? AND versteckt = 0').bind(b.id, g.id).first<BecherZeile>();
     if (!z) throw new HttpFehler(404, 'Bewertung nicht gefunden.');
+    if (jetzt - z.eingegangen_am > AENDERN_FRIST_MS) throw new HttpFehler(410, 'Änderungen sind nur 20 Minuten lang möglich.');
     const roh = { ...alsEintrag(z), noten: b.noten, preis: b.preis ?? null, menge: b.menge ?? null, sorte: b.sorte ?? null, notiz: b.notiz ?? null };
     const p = pruefeEinreichung(roh, z.erstellt_am);
     if (!p.ok) throw new HttpFehler(422, p.grund);

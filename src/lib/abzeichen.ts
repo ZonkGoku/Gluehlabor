@@ -8,12 +8,18 @@ import { baueStaende, standId } from './staende';
 export interface Abzeichen {
   id: string;
   name: string;
-  /** Was man dafür tun muss, kurz. */
+  /** Was man dafür tun muss: deutsche Vorlage mit {n} für die Zielzahl der nächsten Stufe */
   text: string;
   symbol: string;
-  /** Zielwert (z. B. 5 Fotos) und bisheriger Stand, höchstens bis zum Ziel. */
+  /** Schwellen der Stufen Bronze, Silber, Gold (ein Abzeichen ohne Stufen hat nur eine) */
+  stufen: number[];
+  /** 0 = noch nichts, sonst die erreichte Stufe (1 bis maxLevel) */
+  level: number;
+  maxLevel: number;
+  /** Zielwert der nächsten Stufe (bei der höchsten: ihr Wert) und bisheriger Stand, höchstens bis dahin. */
   ziel: number;
   stand: number;
+  /** Mindestens die erste Stufe */
   erreicht: boolean;
 }
 
@@ -41,40 +47,40 @@ export function berechneAbzeichen(
   const abende = zaehle(meine, (e) => abendVon(e));
   const fotos = meine.filter((e) => e.fotoBlob).length;
   const notizen = meine.filter((e) => e.notiz && e.notiz.trim()).length;
-  const nacht = meine.some((e) => stunde(e) >= NACHT_AB || stunde(e) < NACHT_BIS);
+  const nacht = meine.filter((e) => stunde(e) >= NACHT_AB || stunde(e) < NACHT_BIS).length;
 
-  // Gruppenführer: Ein Besuch, den ich angelegt habe, hat mindestens zwei weitere Bewertende
+  // Gruppenführer: Besuche, die ich angelegt habe und bei denen mindestens zwei weitere Geräte mitbewertet haben
   const geraet = meine[0]?.geraet;
-  const gruppe = meine.some((e) => {
-    if (!e.besuchId) return false;
-    const andere = new Set(alle.filter((x) => x.besuchId === e.besuchId && x.geraet && x.geraet !== (e.geraet ?? geraet)).map((x) => x.geraet));
-    return andere.size >= 2;
-  });
+  const gruppen = new Set(
+    meine
+      .filter((e) => {
+        if (!e.besuchId) return false;
+        const andere = new Set(alle.filter((x) => x.besuchId === e.besuchId && x.geraet && x.geraet !== (e.geraet ?? geraet)).map((x) => x.geraet));
+        return andere.size >= 2;
+      })
+      .map((e) => e.besuchId),
+  ).size;
 
-  // Top-Deal-Jäger: einen Stand bewertet, der heute ein Top Deal ist
-  const topDeals = new Set(baueStaende(alle, liste, gewichte).filter((s) => s.deal.top).map((s) => s.id));
-  const topDeal = meine.some((e) => topDeals.has(standId(e, liste)));
+  // Top-Deal-Jäger: verschiedene Stände, die heute ein Top Deal sind und die ich bewertet habe
+  const topDealStaende = new Set(baueStaende(alle, liste, gewichte).filter((s) => s.deal.top).map((s) => s.id));
+  const topDeals = new Set(meine.map((e) => standId(e, liste)).filter((id) => topDealStaende.has(id))).size;
 
-  const a = (id: string, name: string, text: string, symbol: string, ziel: number, stand: number): Abzeichen => ({
-    id,
-    name,
-    text,
-    symbol,
-    ziel,
-    stand: Math.min(stand, ziel),
-    erreicht: stand >= ziel,
-  });
+  const a = (id: string, name: string, text: string, symbol: string, stufen: number[], stand: number): Abzeichen => {
+    const level = stufen.filter((z) => stand >= z).length;
+    const ziel = stufen[Math.min(level, stufen.length - 1)];
+    return { id, name, text, symbol, stufen, level, maxLevel: stufen.length, ziel, stand: Math.min(stand, ziel), erreicht: level >= 1 };
+  };
   return [
-    a('erster-schluck', 'Erster Schluck', 'Die erste Bewertung abgeben', 'becher', 1, meine.length),
-    a('stammgast', 'Stammgast', '10 Bewertungen abgeben', 'flamme', 10, meine.length),
-    a('staedtereise', 'Städtereise', 'In 3 Städten bewerten', 'pin', 3, staedte),
-    a('marktforscher', 'Marktforscher', '5 verschiedene Märkte bewerten', 'ziel', 5, maerkte),
-    a('treue', 'Treue', 'An 3 verschiedenen Abenden bewerten', 'uhr', 3, abende),
-    a('nachtschwaermer', 'Nachtschwärmer', 'Nach 22 Uhr bewerten', 'mond', 1, nacht ? 1 : 0),
-    a('fotograf', 'Fotograf', '5 Fotos hinzufügen', 'kamera', 5, fotos),
-    a('schreiberling', 'Schreiberling', '3 Notizen schreiben', 'spickzettel', 3, notizen),
-    a('gruppenfuehrer', 'Gruppenführer', 'Mit 2 anderen über den QR-Code bewerten', 'teilen', 1, gruppe ? 1 : 0),
-    a('top-deal-jaeger', 'Top-Deal-Jäger', 'Einen Top Deal bewerten', 'pokal', 1, topDeal ? 1 : 0),
+    a('erster-schluck', 'Erster Schluck', 'Die erste Bewertung abgeben', 'becher', [1], meine.length),
+    a('stammgast', 'Stammgast', '{n} Bewertungen abgeben', 'flamme', [10, 25, 50], meine.length),
+    a('staedtereise', 'Städtereise', 'In {n} Städten bewerten', 'pin', [3, 5, 10], staedte),
+    a('marktforscher', 'Marktforscher', '{n} verschiedene Märkte bewerten', 'ziel', [5, 10, 20], maerkte),
+    a('treue', 'Treue', 'An {n} verschiedenen Abenden bewerten', 'uhr', [3, 7, 14], abende),
+    a('nachtschwaermer', 'Nachtschwärmer', '{n} Mal nach 22 Uhr bewerten', 'mond', [1, 5, 15], nacht),
+    a('fotograf', 'Fotograf', '{n} Fotos hinzufügen', 'kamera', [5, 15, 30], fotos),
+    a('schreiberling', 'Schreiberling', '{n} Notizen schreiben', 'spickzettel', [3, 10, 25], notizen),
+    a('gruppenfuehrer', 'Gruppenführer', '{n} Mal mit 2 anderen über den QR-Code bewerten', 'teilen', [1, 3, 10], gruppen),
+    a('top-deal-jaeger', 'Top-Deal-Jäger', '{n} Top Deals bewerten', 'pokal', [1, 5, 10], topDeals),
   ];
 }
 
@@ -121,17 +127,15 @@ export function passStempel(meine: readonly Eintrag[], liste: MarktListe): { sta
   return [...z.entries()].map(([stadt, anzahl]) => ({ stadt, anzahl })).sort((a, b) => b.anzahl - a.anzahl || a.stadt.localeCompare(b.stadt, 'de'));
 }
 
-/** Abzeichen, die durch diese eine Bewertung neu dazugekommen sind. */
+/** Abzeichen, die durch diese eine Bewertung neu dazugekommen sind oder eine höhere Stufe erreicht haben. */
 export function neueAbzeichen(meine: readonly MitFoto[], alle: readonly Eintrag[], liste: MarktListe, neueId: string, gewichte: Gewichte = DEFAULT_GEWICHTE): Abzeichen[] {
-  const vorher = new Set(
+  const vorher = new Map(
     berechneAbzeichen(
       meine.filter((e) => e.id !== neueId),
       alle.filter((e) => e.id !== neueId),
       liste,
       gewichte,
-    )
-      .filter((x) => x.erreicht)
-      .map((x) => x.id),
+    ).map((x) => [x.id, x.level]),
   );
-  return berechneAbzeichen(meine, alle, liste, gewichte).filter((x) => x.erreicht && !vorher.has(x.id));
+  return berechneAbzeichen(meine, alle, liste, gewichte).filter((x) => x.level > (vorher.get(x.id) ?? 0));
 }

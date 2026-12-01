@@ -11,17 +11,18 @@ const PUNKTE = [
   { route: 'rangliste', label: 'Rangliste', symbol: 'pokal' },
   null, // Platz des Erfassen-Knopfs
   { route: 'schlittenfahren', label: 'Rennen', symbol: 'ziel' },
-  { route: 'profil', label: 'Ich', symbol: 'profil' },
+  { route: 'meine', label: 'Meine', symbol: 'stern' },
 ] as const;
 
-/** Seiten, die zu „Ich" gehören (Meine Bewertungen, Einstellungen, Hilfe, Rückmeldung, Rechtliches, Prüfstelle), und die, die zum Start gehören (Entdecken, Fotos). */
-const UNTER_ICH = ['mehr', 'meine', 'einstellungen', 'feedback', 'spickzettel', 'impressum', 'datenschutz', 'moderation', 'statistik'];
+/** Seiten, die zu „Ich" gehören (Profil, Einstellungen, Hilfe, Rückmeldung, Rechtliches, Prüfstelle): „Ich" steht oben rechts in der Kopfzeile, unten leuchtet dafür nichts. */
+const UNTER_ICH = ['mehr', 'profil', 'einstellungen', 'feedback', 'spickzettel', 'impressum', 'datenschutz', 'moderation', 'statistik'];
 const UNTER_START = ['entdecken', 'fotos', 'vergleich'];
 
 export function platz(route: string): number {
   if (route.startsWith('becher/') || route.startsWith('stand/') || route === 'bewerter') return 1;
   if (route.startsWith('schlittenfahren') || route.startsWith('schlittenrennen') || route.startsWith('kamelrennen')) return 3;
-  if (route.startsWith('aendern/') || UNTER_ICH.includes(route)) return 4;
+  if (route === 'meine' || route.startsWith('aendern/')) return 4;
+  if (UNTER_ICH.includes(route)) return -1;
   if (UNTER_START.includes(route)) return 0;
   return PUNKTE.findIndex((p) => p !== null && p.route === route);
 }

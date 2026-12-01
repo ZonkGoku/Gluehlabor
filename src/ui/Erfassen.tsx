@@ -23,7 +23,7 @@ import { useGeraetId } from './daten';
 import { automatischeStadt } from '../daten/standort';
 import { GroesseIcon } from './nacht/GroesseIcon';
 import { haeufigsteSorte, ordneStaende, standPreisVorschlag } from '../lib/eingabehilfen';
-import { SorteIcon } from './nacht/SorteIcon';
+import { SortenWahl } from './nacht/SortenWahl';
 import { TAGS } from '../lib/tags';
 import { ANKER, MARKTLISTE, MARKT_ZUSATZ } from './stammdaten';
 import { euro, probeNr, sterneText } from '../lib/format';
@@ -43,35 +43,6 @@ import { leseLetzterPreis, leseZuletzt, merkeOrt, merkePreis } from '../daten/zu
 import { aktuelleSprache, t, tn, kriteriumLabel } from '../i18n';
 
 
-const SORTE_LABEL: Record<Sorte, string> = {
-  rot: 'Rot',
-  weiss: 'Weiß',
-  kirsch: 'Kirsch',
-  winzer: 'Winzer',
-  feuerzangen: 'Feuerzange',
-  alkoholfrei: 'Alkoholfrei',
-  sonstiges: 'Sonstiges',
-};
-/** Sortenwahl: die drei häufigsten groß, die übrigen hinter „Andere Sorte“. */
-function SortenWahl({ e, setze }: { e: Entwurf; setze: (x: Sorte) => void }) {
-  const [mehr, setMehr] = useState(() => e.sorte !== undefined && !['rot', 'weiss', 'alkoholfrei'].includes(e.sorte));
-  const kopf = <p class="mt-1 text-sm font-semibold text-eis">{t('Welche Sorte?')} <span class="font-normal text-dunst">({t('freiwillig')})</span></p>;
-  const knopf = (x: Sorte, klasse: string, mitBild = true, bildGr = 36) => (
-    <button type="button" role="radio" aria-checked={e.sorte === x} class={`${klasse} !bg-transparent ${e.sorte === x ? '!border-[var(--nm-stern)] !bg-[rgb(255_200_87/0.16)] shadow-[inset_0_0_0_2px_var(--nm-stern)]' : ''}`} onClick={() => setze(x)}>
-      {mitBild && <SorteIcon sorte={x} groesse={bildGr} />}
-      <span>{t(SORTE_LABEL[x])}</span>
-    </button>
-  );
-  const kachel = 'sorte-k flex min-h-[72px] flex-col items-center justify-center gap-1 rounded-2xl border-2 border-[var(--nm-bedienung)] px-1 text-xs font-semibold text-eis';
-  return (
-    <div class="mb-2" role="radiogroup" aria-label={t('Sorte')}>
-      {kopf}
-          <div class="mt-2 grid grid-cols-3 gap-2">{(['rot', 'weiss', 'alkoholfrei'] as Sorte[]).map((x) => knopf(x, kachel))}</div>
-          <button type="button" class="mt-1 min-h-[44px] !bg-transparent px-1 text-sm font-semibold text-gold-300 underline" onClick={() => setMehr(!mehr)}>{mehr ? t('Weniger') : t('Andere Sorte')}</button>
-          {mehr && <div class="grid grid-cols-4 gap-2">{(['kirsch', 'winzer', 'feuerzangen', 'sonstiges'] as Sorte[]).map((x) => knopf(x, kachel))}</div>}
-    </div>
-  );
-}
 const SCHNELLPREISE = [4, 4.5, 5, 5.5, 6];
 
 /** „4,5" oder "4.50" → 4.5; ungültig oder außerhalb des plausiblen Bereichs → undefined. */
@@ -566,7 +537,7 @@ export function Erfassen() {
         )}
       </section>
 
-      <SortenWahl e={e} setze={(x) => { sorteGewaehlt.current = true; setE({ ...e, sorte: e.sorte === x ? undefined : x }); }} />
+      <SortenWahl sorte={e.sorte} setze={(x) => { sorteGewaehlt.current = true; setE({ ...e, sorte: e.sorte === x ? undefined : x }); }} />
 
       <section class="noten" aria-label={t('Sterne')}>
         <p class="noten-kopf">

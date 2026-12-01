@@ -5,6 +5,12 @@ import { KRITERIEN, SORTEN, type Eintrag, type Noten } from './modell';
 import { istGueltigeNote } from './scoring';
 import { TAG_IDS } from './tags';
 
+/** So lange nach dem Absenden darf man eine Bewertung noch ändern (Server und App). */
+export const AENDERN_FRIST_MS = 20 * 60 * 1000;
+
+/** Darf diese eigene Bewertung noch geändert werden? Schon beim Server: nur in den ersten 20 Minuten. Noch nicht dort (offen oder abgelehnt): immer, sie geht als Ganzes hin. */
+export const kannNochAendern = (e: { sync?: string; erstelltAm: number }, jetzt: number = Date.now()): boolean => e.sync !== 'fertig' || jetzt - e.erstelltAm <= AENDERN_FRIST_MS;
+
 export const GRENZEN = { stand: 80, markt: 80, stadt: 60, notiz: 500, name: 24, nameMin: 2 } as const;
 
 /** Diese Namen kann nur die Prüfstelle führen. Das Siegel „Prüfstelle" hängt trotzdem nicht am Namen. */
