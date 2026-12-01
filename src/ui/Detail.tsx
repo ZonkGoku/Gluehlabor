@@ -87,7 +87,12 @@ export function Detail({ id }: { id: string }) {
       <a class="zurueck" href="#/rangliste">
         <Symbol name="zurueck" groesse={18} /> {t('Rangliste')}
       </a>
-      {fotoUrl && <img class="foto-hero" src={fotoUrl} alt={t('Foto vom Stand {stand}', { stand: e.stand })} />}
+      {fotoUrl && (
+        <div class="foto-rahmen">
+          <img class="foto-hintergrund" src={fotoUrl} alt="" aria-hidden="true" />
+          <img class="foto-hero" src={fotoUrl} alt={t('Foto vom Stand {stand}', { stand: e.stand })} />
+        </div>
+      )}
       <div class="detail-kopf">
         <TopKarte
           zeile={{ rang: rang ?? null, eintrag: e, wertung: w }}
