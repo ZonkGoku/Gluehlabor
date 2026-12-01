@@ -9,7 +9,7 @@
 // - Das Prüfstellen-Siegel gibt es nur über einen Code, den David und Philip kennen.
 // - Ausgeblendete Becher werden als Platzhalter ausgeliefert, damit Geräte sie entfernen.
 
-import { AENDERN_FRIST_MS, pruefeEinreichung, pruefeName, pruefeText, saeubere, GRENZEN } from '../../src/lib/community';
+import { AENDERN_FRIST_MS, normName, pruefeEinreichung, pruefeName, pruefeText, saeubere, GRENZEN } from '../../src/lib/community';
 import type { D1Like } from './db';
 
 export interface Env {
@@ -154,6 +154,7 @@ interface GeraetZeile {
   name: string | null;
   pruefstelle: number;
   gesperrt: number;
+  alias_von?: string | null;
 }
 
 async function anmelden(request: Request, db: D1Like): Promise<GeraetZeile> {
@@ -164,6 +165,36 @@ async function anmelden(request: Request, db: D1Like): Promise<GeraetZeile> {
   if (!g || !gleich(g.schluessel_hash, await sha256Hex(m[2]))) throw new HttpFehler(401, 'Unbekanntes Gerät.');
   if (g.gesperrt) throw new HttpFehler(403, 'Dieses Gerät ist gesperrt.');
   return g;
+}
+
+/** Die Person hinter einem Gerät: das Gerät, mit dem sie zuerst da war (oder das Gerät selbst). */
+const personVon = (g: { id: string; alias_von?: string | null }): string => g.alias_von ?? g.id;
+
+/** Alle Geräte einer Person als Unterabfrage-Bedingung (`?` zweimal binden: Person-Kennung) */
+const GERAETE_DER_PERSON = '(SELECT id FROM geraete WHERE id = ? OR alias_von = ?)';
+
+/** Gibt es schon eine andere Person mit diesem Namen? Dann ihre Kennung, ob sie der Prüfstelle gehört, den gespeicherten Namen und wie viele Bewertungen sie hat. */
+async function andereMitName(db: D1Like, name: string, eigenePerson: string) {
+  const { results } = await db.prepare('SELECT id, alias_von, name, pruefstelle FROM geraete WHERE name IS NOT NULL').all<{ id: string; alias_von: string | null; name: string; pruefstelle: number }>();
+  const ziel = normName(name);
+  const treffer = results.filter((r) => normName(r.name) === ziel && (r.alias_von ?? r.id) !== eigenePerson);
+  if (treffer.length === 0) return null;
+  const person = treffer[0].alias_von ?? treffer[0].id;
+  const geraete = results.filter((r) => (r.alias_von ?? r.id) === person);
+  const z = await db
+    .prepare(`SELECT COUNT(*) AS n, MAX(erstellt_am) AS zuletzt FROM becher WHERE versteckt = 0 AND geraet_id IN ${GERAETE_DER_PERSON}`)
+    .bind(person, person)
+    .first<{ n: number; zuletzt: number | null }>();
+  return { person, name: treffer[0].name, pruefstelle: geraete.some((r) => r.pruefstelle), bewertungen: z?.n ?? 0, zuletzt: z?.zuletzt ?? null };
+}
+
+/** Rennen, in denen die Person fährt (neueste zuerst), damit ein weiteres Gerät sie gleich kennt. */
+async function rennenDerPerson(db: D1Like, person: string): Promise<string[]> {
+  const { results } = await db
+    .prepare(`SELECT rennen_id, MAX(seit) AS seit FROM rennen_teilnehmer WHERE geraet_id IN ${GERAETE_DER_PERSON} GROUP BY rennen_id ORDER BY seit DESC LIMIT 20`)
+    .bind(person, person)
+    .all<{ rennen_id: string }>();
+  return results.map((r) => r.rennen_id);
 }
 
 /** Moderation darf, wer das Admin-Token kennt (Kommandozeile) oder ein Gerät ist, das sich als Prüfstelle ausgewiesen hat (Browser). */
@@ -187,6 +218,7 @@ function istAdmin(request: Request, env: Env): boolean {
 const NAECHSTE_SEQ = '(SELECT COALESCE(MAX(seq), 0) + 1 FROM becher)';
 
 interface BecherZeile {
+  alias_von?: string | null;
   seq: number;
   id: string;
   geraet_id: string;
@@ -236,7 +268,7 @@ function alsEintrag(z: BecherZeile): Record<string, unknown> {
       becher: z.becher,
     },
     erstelltAm: z.erstellt_am,
-    geraet: z.geraet_id,
+    geraet: z.alias_von ?? z.geraet_id,
     pruefstelle: Boolean(z.pruefstelle),
   };
   if (z.stadt) e.stadt = z.stadt;
@@ -368,11 +400,19 @@ async function route(request: Request, env: Env, pfad: string, methode: string, 
   // ── Eigene Daten ──
   if (pfad === '/api/ich') {
     const g = await anmelden(request, db);
-    if (methode === 'GET') return json({ id: g.id, name: g.name, pruefstelle: Boolean(g.pruefstelle) }, 200);
+    if (methode === 'GET') return json({ id: g.id, name: g.name, pruefstelle: Boolean(g.pruefstelle), person: personVon(g), rennen: await rennenDerPerson(db, personVon(g)) }, 200);
     if (methode === 'PUT') {
       const b = await lesen(request);
       const p = pruefeName(b.name, Boolean(g.pruefstelle));
       if (!p.ok) throw new HttpFehler(422, p.grund);
+      // Namen sind eindeutig: Gibt es ihn schon bei einer anderen Person, fragt die App „Bist du das?“ (siehe /api/ich/uebernehmen)
+      if (p.name) {
+        const andere = await andereMitName(db, p.name, personVon(g));
+        if (andere) {
+          const geschuetzt = andere.pruefstelle && !g.pruefstelle;
+          throw new HttpFehler(409, 'Diesen Namen gibt es schon.', { kandidat: { bewertungen: andere.bewertungen, zuletzt: andere.zuletzt, geschuetzt } });
+        }
+      }
       await db.prepare('UPDATE geraete SET name = ? WHERE id = ?').bind(p.name, g.id).run();
       // Wer sich erst nach dem ersten Becher einen Namen gibt, soll nicht rückwirkend anonym bleiben:
       // bisher namenlose Becher dieses Geräts bekommen den Namen. Schon benannte bleiben, wie sie sind.
@@ -386,6 +426,24 @@ async function route(request: Request, env: Env, pfad: string, methode: string, 
       }
       return json({ ok: true, name: p.name, nachbenannt }, 200);
     }
+  }
+
+  // „Bist du der Phil von vorher?“ Ja: dieses Gerät gehört ab jetzt zur selben Person (Bewertungen, Rennen, Abzeichen, Tabelle). Es gibt keine zweite Person mit dem Namen.
+  if (pfad === '/api/ich/uebernehmen' && methode === 'POST') {
+    const g = await anmelden(request, db);
+    const b = await lesen(request);
+    const p = pruefeName(b.name, Boolean(g.pruefstelle));
+    if (!p.ok || !p.name) throw new HttpFehler(422, 'Bitte einen Namen angeben.');
+    if (!(await begrenze(db, `uebernehmen:${g.id}`, TAG, 10, jetzt))) throw new HttpFehler(429, 'Heute schon oft versucht.');
+    const ziel = await andereMitName(db, p.name, personVon(g));
+    if (!ziel) throw new HttpFehler(404, 'Diesen Namen gibt es nicht mehr.');
+    if (ziel.pruefstelle && !g.pruefstelle) throw new HttpFehler(403, 'Dieser Name gehört der Prüfstelle.');
+    await db.prepare('UPDATE geraete SET alias_von = ?, name = ? WHERE id = ?').bind(ziel.person, ziel.name, g.id).run();
+    await db.prepare('UPDATE geraete SET alias_von = ? WHERE alias_von = ?').bind(ziel.person, g.id).run();
+    // Alle Bewertungen dieses Geräts bekommen den Namen und eine neue Sync-Nummer, damit jedes Gerät sie mit der gemeinsamen Kennung neu holt
+    const { results } = await db.prepare('SELECT id FROM becher WHERE geraet_id = ?').bind(g.id).all<{ id: string }>();
+    for (const z of results) await db.prepare(`UPDATE becher SET name = ?, seq = ${NAECHSTE_SEQ} WHERE id = ?`).bind(ziel.name, z.id).run();
+    return json({ ok: true, person: ziel.person, name: ziel.name, rennen: await rennenDerPerson(db, ziel.person) }, 200);
   }
 
   if (pfad === '/api/pruefstelle' && methode === 'POST') {
@@ -465,7 +523,7 @@ async function route(request: Request, env: Env, pfad: string, methode: string, 
     const g = await anmelden(request, db);
     const b = await lesen(request);
     if (typeof b.id !== 'string') throw new HttpFehler(400, 'Bewertung nötig.');
-    const z = await db.prepare('SELECT * FROM becher WHERE id = ? AND geraet_id = ? AND versteckt = 0').bind(b.id, g.id).first<BecherZeile>();
+    const z = await db.prepare(`SELECT * FROM becher WHERE id = ? AND geraet_id IN ${GERAETE_DER_PERSON} AND versteckt = 0`).bind(b.id, personVon(g), personVon(g)).first<BecherZeile>();
     if (!z) throw new HttpFehler(404, 'Bewertung nicht gefunden.');
     if (jetzt - z.eingegangen_am > AENDERN_FRIST_MS) throw new HttpFehler(410, 'Änderungen sind nur 20 Minuten lang möglich.');
     const roh = { ...alsEintrag(z), noten: b.noten, preis: b.preis ?? null, menge: b.menge ?? null, sorte: b.sorte ?? null, notiz: b.notiz ?? null };
@@ -476,9 +534,9 @@ async function route(request: Request, env: Env, pfad: string, methode: string, 
     await db
       .prepare(
         `UPDATE becher SET sorte = ?, preis = ?, menge = ?, notiz = ?, geschmack = ?, geruch = ?, temperatur = ?, personal = ?,
-           atmosphaere = ?, preis_leistung = ?, becher = ?, seq = ${NAECHSTE_SEQ} WHERE id = ? AND geraet_id = ?`,
+           atmosphaere = ?, preis_leistung = ?, becher = ?, seq = ${NAECHSTE_SEQ} WHERE id = ?`,
       )
-      .bind(e.sorte ?? null, e.preis, e.menge ?? null, e.notiz ?? null, e.noten.geschmack, e.noten.geruch, e.noten.temperatur, e.noten.personal, e.noten.atmosphaere, e.noten.preisLeistung, e.noten.becher, z.id, g.id)
+      .bind(e.sorte ?? null, e.preis, e.menge ?? null, e.notiz ?? null, e.noten.geschmack, e.noten.geruch, e.noten.temperatur, e.noten.personal, e.noten.atmosphaere, e.noten.preisLeistung, e.noten.becher, z.id)
       .run();
     return json({ ok: true }, 200);
   }
@@ -540,7 +598,7 @@ async function route(request: Request, env: Env, pfad: string, methode: string, 
     const nach = Math.max(0, Math.floor(Number(q.get('nach') ?? 0)) || 0);
     const limit = Math.min(500, Math.max(1, Math.floor(Number(q.get('limit') ?? 200)) || 200));
     const { results } = await db
-      .prepare('SELECT b.*, f.erstellt_am AS foto_am FROM becher b LEFT JOIN fotos f ON f.becher_id = b.id AND f.versteckt = 0 WHERE b.seq > ? ORDER BY b.seq ASC LIMIT ?')
+      .prepare('SELECT b.*, f.erstellt_am AS foto_am, g.alias_von AS alias_von FROM becher b LEFT JOIN fotos f ON f.becher_id = b.id AND f.versteckt = 0 LEFT JOIN geraete g ON g.id = b.geraet_id WHERE b.seq > ? ORDER BY b.seq ASC LIMIT ?')
       .bind(nach, limit + 1)
       .all<BecherZeile>();
     const mehr = results.length > limit;
@@ -623,7 +681,7 @@ async function route(request: Request, env: Env, pfad: string, methode: string, 
     const avatar = avatarAus(b.avatar);
     const r = await db.prepare('SELECT id, ende FROM rennen WHERE id = ?').bind(b.id).first<{ id: string; ende: number }>();
     if (!r) throw new HttpFehler(404, 'Rennen nicht gefunden.');
-    const schon = await db.prepare('SELECT geraet_id FROM rennen_teilnehmer WHERE rennen_id = ? AND geraet_id = ?').bind(b.id, g.id).first();
+    const schon = await db.prepare(`SELECT geraet_id FROM rennen_teilnehmer WHERE rennen_id = ? AND geraet_id IN ${GERAETE_DER_PERSON}`).bind(b.id, personVon(g), personVon(g)).first();
     if (schon) return json({ ok: true, schon: true }, 200);
     if (r.ende < jetzt) throw new HttpFehler(410, 'Dieses Rennen ist vorbei.');
     const n = await db.prepare('SELECT COUNT(*) AS n FROM rennen_teilnehmer WHERE rennen_id = ?').bind(b.id).first<{ n: number }>();
@@ -638,12 +696,13 @@ async function route(request: Request, env: Env, pfad: string, methode: string, 
     const r = await db.prepare('SELECT id, ersteller FROM rennen WHERE id = ?').bind(b.id).first<{ id: string; ersteller: string }>();
     if (!r) throw new HttpFehler(404, 'Rennen nicht gefunden.');
     if (pfad === '/api/rennen/loeschen') {
-      if (r.ersteller !== g.id) throw new HttpFehler(403, 'Nur wer das Rennen angelegt hat, darf es löschen.');
+      const meineGeraete = (await db.prepare(`SELECT id FROM geraete WHERE id = ? OR alias_von = ?`).bind(personVon(g), personVon(g)).all<{ id: string }>()).results.map((x) => x.id);
+      if (!meineGeraete.includes(r.ersteller)) throw new HttpFehler(403, 'Nur wer das Rennen angelegt hat, darf es löschen.');
       await db.prepare('DELETE FROM rennen_teilnehmer WHERE rennen_id = ?').bind(b.id).run();
       await db.prepare('DELETE FROM rennen WHERE id = ?').bind(b.id).run();
       return json({ ok: true }, 200);
     }
-    await db.prepare('DELETE FROM rennen_teilnehmer WHERE rennen_id = ? AND geraet_id = ?').bind(b.id, g.id).run();
+    await db.prepare(`DELETE FROM rennen_teilnehmer WHERE rennen_id = ? AND geraet_id IN ${GERAETE_DER_PERSON}`).bind(b.id, personVon(g), personVon(g)).run();
     return json({ ok: true }, 200);
   }
   if (pfad.startsWith('/api/rennen/') && methode === 'GET') {
@@ -652,10 +711,16 @@ async function route(request: Request, env: Env, pfad: string, methode: string, 
     const r = await db.prepare('SELECT id, name, ziel, ersteller, erstellt_am, ende FROM rennen WHERE id = ?').bind(id).first<Record<string, unknown>>();
     if (!r) throw new HttpFehler(404, 'Rennen nicht gefunden.');
     const { results } = await db
-      .prepare('SELECT geraet_id, kamel, farbe, seit, fahrzeug, avatar FROM rennen_teilnehmer WHERE rennen_id = ? ORDER BY seit ASC, geraet_id ASC')
+      .prepare('SELECT t.geraet_id, g.alias_von, t.kamel, t.farbe, t.seit, t.fahrzeug, t.avatar FROM rennen_teilnehmer t LEFT JOIN geraete g ON g.id = t.geraet_id WHERE t.rennen_id = ? ORDER BY t.seit ASC, t.geraet_id ASC')
       .bind(id)
-      .all<{ geraet_id: string; kamel: string; farbe: number; seit: number; fahrzeug: number; avatar: number }>();
-    return json({ rennen: r, teilnehmer: results.map((t) => ({ geraet: t.geraet_id, kamel: t.kamel, farbe: t.farbe, fahrzeug: t.fahrzeug ?? 0, avatar: t.avatar ?? -1, seit: t.seit })) }, 200, { 'Cache-Control': 'no-store' });
+      .all<{ geraet_id: string; alias_von: string | null; kamel: string; farbe: number; seit: number; fahrzeug: number; avatar: number }>();
+    // Öffentlich zählt die Person (nicht das einzelne Gerät); fährt dieselbe Person mit zwei Geräten, steht sie einmal da
+    const gesehen = new Set<string>();
+    const teilnehmer = results
+      .map((t) => ({ geraet: t.alias_von ?? t.geraet_id, kamel: t.kamel, farbe: t.farbe, fahrzeug: t.fahrzeug ?? 0, avatar: t.avatar ?? -1, seit: t.seit }))
+      .filter((t) => (gesehen.has(t.geraet) ? false : (gesehen.add(t.geraet), true)));
+    const erst = await db.prepare('SELECT alias_von FROM geraete WHERE id = ?').bind(r.ersteller as string).first<{ alias_von: string | null }>();
+    return json({ rennen: { ...r, ersteller: erst?.alias_von ?? r.ersteller }, teilnehmer }, 200, { 'Cache-Control': 'no-store' });
   }
 
   // ── Moderation ──
@@ -746,6 +811,39 @@ async function route(request: Request, env: Env, pfad: string, methode: string, 
       }
       const g = await db.prepare("UPDATE geraete SET name = ? WHERE name = ? AND id != 'bestand-pruefstelle'").bind(nach.name, von).run();
       return json({ ok: true, betroffen: results.length, geraete: g.meta.changes }, 200);
+    }
+
+    // Gleichnamige Personen zusammenführen (Altbestand: dieselbe Person mit zwei Browsern). Mit {trocken: true} nur zeigen, was passieren würde.
+    if (pfad === '/api/admin/personen-verbinden' && methode === 'POST') {
+      const { results: geraete } = await db.prepare('SELECT id, alias_von, name, pruefstelle, erstellt_am FROM geraete WHERE name IS NOT NULL').all<{ id: string; alias_von: string | null; name: string; pruefstelle: number; erstellt_am: number }>();
+      const gruppen = new Map<string, typeof geraete>();
+      for (const x of geraete) gruppen.set(normName(x.name), [...(gruppen.get(normName(x.name)) ?? []), x]);
+      const bericht: { name: string; personen: number; bewertungen: number }[] = [];
+      let verbunden = 0;
+      for (const liste of gruppen.values()) {
+        const personen = [...new Set(liste.map((x) => x.alias_von ?? x.id))];
+        if (personen.length < 2) continue;
+        // Prüfstelle und Community nicht mischen
+        const pruef = personen.map((pid) => liste.some((x) => (x.alias_von ?? x.id) === pid && x.pruefstelle));
+        if (pruef.some(Boolean) && !pruef.every(Boolean)) continue;
+        const zaehl = new Map<string, number>();
+        for (const pid of personen) {
+          const z = await db.prepare(`SELECT COUNT(*) AS n FROM becher WHERE geraet_id IN ${GERAETE_DER_PERSON}`).bind(pid, pid).first<{ n: number }>();
+          zaehl.set(pid, z?.n ?? 0);
+        }
+        // Wer die meisten Bewertungen hat, bleibt die Person (bei Gleichstand der Kleinste nach Kennung, damit es stabil ist)
+        const wurzel = [...personen].sort((a, b) => (zaehl.get(b) ?? 0) - (zaehl.get(a) ?? 0) || a.localeCompare(b))[0];
+        bericht.push({ name: liste[0].name, personen: personen.length, bewertungen: [...zaehl.values()].reduce((a, b) => a + b, 0) });
+        if (b.trocken === true) continue;
+        for (const pid of personen) {
+          if (pid === wurzel) continue;
+          await db.prepare('UPDATE geraete SET alias_von = ? WHERE id = ? OR alias_von = ?').bind(wurzel, pid, pid).run();
+          const { results } = await db.prepare(`SELECT id FROM becher WHERE geraet_id IN ${GERAETE_DER_PERSON}`).bind(wurzel, wurzel).all<{ id: string }>();
+          for (const z of results) await db.prepare(`UPDATE becher SET seq = ${NAECHSTE_SEQ} WHERE id = ?`).bind(z.id).run();
+          verbunden++;
+        }
+      }
+      return json({ ok: true, gruppen: bericht, verbunden }, 200);
     }
 
     // Bewertungen endgültig entfernen (Testeinträge, Unfug): Inhalt und Name werden gelöscht, ein Platzhalter bleibt,

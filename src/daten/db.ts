@@ -75,12 +75,17 @@ export const leseGewichte = () => leseEinstellung<Gewichte>('gewichte', { ...DEF
  * meldet die Oberfläche „gespeichert". Bittet den Browser außerdem, den
  * Speicher nicht bei Platzmangel zu räumen.
  */
+/** Die Kennung, unter der dieses Gerät öffentlich auftritt: die der Person (wenn es zu einer gehört, siehe „Bist du das?“), sonst die eigene. */
+export async function eigeneKennung(): Promise<string> {
+  return (await leseEinstellung<string | null>('person', null)) ?? (await holeGeraet()).id;
+}
+
 export async function speichereNeuenEintrag(e: Eintrag, fotoBlob?: Blob, fotoOeffentlich = false): Promise<void> {
-  const geraet = await holeGeraet();
+  const kennung = await eigeneKennung();
   const name = await leseEinstellung<string>('name', '');
   await db.eintraege.add({
     ...e,
-    geraet: geraet.id,
+    geraet: kennung,
     ...(name ? { name } : {}),
     sync: 'offen',
     ...(fotoBlob ? { fotoBlob, fotoOeffentlich } : {}),
@@ -142,6 +147,8 @@ export async function erneuereGeraet(): Promise<Geraet> {
   await schreibeEinstellung('registriert', false);
   await schreibeEinstellung('nameGesendet', false);
   await schreibeEinstellung('pruefstelle', false);
+  await schreibeEinstellung('person', null);
+  await schreibeEinstellung('namenskonflikt', null);
   if (alt) {
     for (const e of await db.eintraege.where('geraet').equals(alt.id).toArray()) {
       if (e.sync !== 'fertig') await db.eintraege.update(e.id, { geraet: neu.id });

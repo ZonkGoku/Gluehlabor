@@ -154,6 +154,12 @@ final class Db
         if (!$hatFahrzeug) {
             $this->pdo->exec('ALTER TABLE rennen_teilnehmer ADD COLUMN fahrzeug INTEGER NOT NULL DEFAULT 0');
         }
+        $hatAlias = $this->typ === 'mysql'
+            ? $this->eins("SELECT 1 AS x FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'geraete' AND column_name = 'alias_von'")
+            : $this->eins("SELECT 1 AS x FROM pragma_table_info('geraete') WHERE name = 'alias_von'");
+        if (!$hatAlias) {
+            $this->pdo->exec('ALTER TABLE geraete ADD COLUMN alias_von ' . ($this->typ === 'mysql' ? 'VARCHAR(64)' : 'TEXT'));
+        }
         $hatAvatar = $this->typ === 'mysql'
             ? $this->eins("SELECT 1 AS x FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'rennen_teilnehmer' AND column_name = 'avatar'")
             : $this->eins("SELECT 1 AS x FROM pragma_table_info('rennen_teilnehmer') WHERE name = 'avatar'");
@@ -182,7 +188,7 @@ final class Db
         $sql = [
             "CREATE TABLE geraete (
                id $id PRIMARY KEY, schluessel_hash $text NOT NULL, name $text,
-               pruefstelle INTEGER NOT NULL DEFAULT 0, gesperrt INTEGER NOT NULL DEFAULT 0, erstellt_am $zahl NOT NULL)$ende",
+               pruefstelle INTEGER NOT NULL DEFAULT 0, gesperrt INTEGER NOT NULL DEFAULT 0, erstellt_am $zahl NOT NULL, alias_von $id)$ende",
             "CREATE TABLE becher (
                seq $zahl NOT NULL, id $id PRIMARY KEY, geraet_id $id NOT NULL, name $text,
                pruefstelle INTEGER NOT NULL DEFAULT 0, besuch_id $text, stand $text NOT NULL, markt $text NOT NULL,

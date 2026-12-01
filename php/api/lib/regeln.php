@@ -35,6 +35,21 @@ function saeubere(string $s): string
     return trim($s, " \t\n\r\0\x0B");
 }
 
+/** Name als Vergleichsschlüssel: Groß/Klein, Leerzeichen und Akzente egal (Zwilling von normName in src/lib/community.ts). */
+function normName(string $n): string
+{
+    if (class_exists('Normalizer')) {
+        $x = Normalizer::normalize($n, Normalizer::FORM_KD);
+        if ($x !== false) {
+            $n = $x;
+        }
+    }
+    $n = preg_replace('/[\x{0300}-\x{036f}]/u', '', $n) ?? $n;
+    $n = mb_strtolower($n, 'UTF-8');
+    $n = preg_replace('/\s+/u', ' ', $n) ?? $n;
+    return trim($n);
+}
+
 function hatLink(string $s): bool
 {
     return preg_match('/(https?:|www\.|@|:\/\/)/i', $s) === 1;

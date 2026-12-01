@@ -60,7 +60,12 @@ async function geraet(o: Opt & { name?: string | null } = {}) {
   const r = await ruf('POST', '/api/geraete', { ...rest, body: { id, schluessel } });
   expect(r.status).toBe(201);
   const auth = `${id}.${schluessel}`;
-  if (name) expect((await ruf('PUT', '/api/ich', { ...rest, auth, body: { name } })).status).toBe(200);
+  if (name) {
+    let r2 = await ruf('PUT', '/api/ich', { ...rest, auth, body: { name } });
+    // Namen sind eindeutig: ein weiteres Testgerät bekommt dann einen eigenen (Tester 2, …)
+    if (r2.status === 409) r2 = await ruf('PUT', '/api/ich', { ...rest, auth, body: { name: `${name} ${++zaehler}` } });
+    expect(r2.status).toBe(200);
+  }
   return { id, schluessel, auth };
 }
 
@@ -279,7 +284,7 @@ describe('Anmeldung bei Aufrufen', () => {
   it('liefert die eigenen Daten', async () => {
     const g = await geraet();
     const r = await ruf('GET', '/api/ich', { auth: g.auth });
-    expect(r.json).toEqual({ id: g.id, name: 'Tester', pruefstelle: false });
+    expect(r.json).toEqual({ id: g.id, name: 'Tester', pruefstelle: false, person: g.id, rennen: [] });
   });
 });
 
@@ -332,7 +337,7 @@ describe('Name', () => {
     await ruf('PUT', '/api/ich', { auth: a.auth, body: { name: 'Anna' } });
     const e = (await liste()).json.eintraege;
     expect(e.find((x: any) => x.id === 'von-a-1234567').name).toBe('Anna');
-    expect(e.find((x: any) => x.id === 'von-b-1234567').name).toBe('Tester');
+    expect(e.find((x: any) => x.id === 'von-b-1234567').name).toBe((await ruf('GET', '/api/ich', { auth: b.auth })).json.name); // der Name von b bleibt, wie er war
   });
   it('ohne Namen keine Bewertung: der Becher bleibt in der App offen und geht mit dem Namen durch', async () => {
     const g = await geraet({ name: null });
@@ -787,6 +792,106 @@ describe('Melden', () => {
     expect(await offen()).toHaveLength(0);
     const e = (await liste()).json.eintraege;
     expect(e.find((x: any) => x.id === 'zwei-1234567x').stand).toMatch(/^Glühweinkönig/); // noch sichtbar
+  });
+});
+
+describe('Eine Person, mehrere Geräte', () => {
+  const uebernehmen = (g: { auth: string }, name: string) => ruf('POST', '/api/ich/uebernehmen', { auth: g.auth, body: { name } });
+
+  it('Namen sind eindeutig (Groß/Klein, Leerzeichen und Akzente egal): 409 mit Angaben zur vorhandenen Person', async () => {
+    const a = await geraet({ name: 'Phil' });
+    await sende(a, [becher({ id: 'phil-1-1234567' }), becher({ id: 'phil-2-1234567' })]);
+    const b = await geraet({ name: null });
+    for (const name of ['Phil', ' phil ', 'PHIL']) {
+      const r = await ruf('PUT', '/api/ich', { auth: b.auth, body: { name } });
+      expect(r.status).toBe(409);
+      expect(r.json.kandidat).toMatchObject({ bewertungen: 2, geschuetzt: false });
+    }
+    // der eigene Name darf wieder gesetzt werden
+    expect((await ruf('PUT', '/api/ich', { auth: a.auth, body: { name: 'phil' } })).status).toBe(200);
+  });
+
+  it('„Ja, das bin ich“: das Gerät gehört zur Person, Bewertungen und Rennen laufen unter einer Kennung', async () => {
+    const a = await geraet({ name: 'Phil' });
+    await sende(a, [becher({ id: 'alt-1-12345678' })]);
+    const rennen = await ruf('POST', '/api/rennen', { auth: a.auth, body: { name: 'Feierabend', ziel: 5, kamel: 'Phils Schlitten', farbe: 1 } });
+    expect(rennen.status).toBe(201);
+    const b = await geraet({ name: null });
+    await sende(b, [becher({ id: 'neu-1-12345678' })]).catch(() => undefined); // ohne Namen: bleibt offen
+    const vorher = (await liste()).json.naechste;
+    const r = await uebernehmen(b, 'phil');
+    expect(r.status).toBe(200);
+    expect(r.json).toMatchObject({ ok: true, person: a.id, name: 'Phil' });
+    expect(r.json.rennen).toContain(rennen.json.id);
+    // das zweite Gerät kennt jetzt die Person und ihre Rennen
+    expect((await ruf('GET', '/api/ich', { auth: b.auth })).json).toMatchObject({ name: 'Phil', person: a.id, rennen: [rennen.json.id] });
+    // neue Bewertungen des zweiten Geräts erscheinen öffentlich unter der gemeinsamen Kennung, mit dem Namen
+    await sende(b, [becher({ id: 'neu-2-12345678' })]);
+    const e = (await liste()).json.eintraege;
+    for (const id of ['alt-1-12345678', 'neu-2-12345678']) expect(e.find((x: any) => x.id === id)).toMatchObject({ geraet: a.id, name: 'Phil' });
+    expect(vorher).toBeGreaterThan(0);
+    // das Rennen zeigt die Person einmal; ein Beitritt vom zweiten Gerät ist harmlos („schon dabei“)
+    const g = await ruf('GET', `/api/rennen/${rennen.json.id}`, {});
+    expect(g.json.teilnehmer.map((t: any) => t.geraet)).toEqual([a.id]);
+    expect(g.json.rennen.ersteller).toBe(a.id);
+    const beitritt = await ruf('POST', '/api/rennen/beitreten', { auth: b.auth, body: { id: rennen.json.id, kamel: 'Zweit', farbe: 2 } });
+    expect(beitritt.json).toMatchObject({ ok: true, schon: true });
+  });
+
+  it('bereits vorhandene Bewertungen des Geräts werden neu ausgeliefert (neue Sync-Nummer, neue Kennung)', async () => {
+    const a = await geraet({ name: 'Phil' });
+    const b = await geraet({ name: 'Zweitname' });
+    await sende(b, [becher({ id: 'vorher-1-123456' })]);
+    const stand = (await liste()).json.naechste;
+    expect((await ruf('PUT', '/api/ich', { auth: b.auth, body: { name: 'Phil' } })).status).toBe(409);
+    expect((await uebernehmen(b, 'Phil')).status).toBe(200);
+    const neu = (await liste(`?nach=${stand}`)).json.eintraege;
+    expect(neu.find((x: any) => x.id === 'vorher-1-123456')).toMatchObject({ geraet: a.id, name: 'Phil' });
+  });
+
+  it('Prüfstellen-Namen kann man nicht übernehmen; unbekannter Name 404; ohne Namen 422', async () => {
+    const pruef = await geraet({ name: 'Philipp' });
+    expect((await ruf('POST', '/api/pruefstelle', { auth: pruef.auth, body: { code: CODE } })).status).toBe(200);
+    const b = await geraet({ name: null });
+    const r = await ruf('PUT', '/api/ich', { auth: b.auth, body: { name: 'Philipp' } });
+    expect(r.status).toBe(409);
+    expect(r.json.kandidat.geschuetzt).toBe(true);
+    expect((await uebernehmen(b, 'Philipp')).status).toBe(403);
+    expect((await uebernehmen(b, 'Gibtsnicht')).status).toBe(404);
+    expect((await uebernehmen(b, '')).status).toBe(422);
+  });
+
+  it('beitreten und verlassen gelten für die Person, nicht für ein einzelnes Gerät', async () => {
+    const a = await geraet({ name: 'Phil' });
+    const b = await geraet({ name: null });
+    expect((await uebernehmen(b, 'Phil')).status).toBe(200);
+    const rennen = await ruf('POST', '/api/rennen', { auth: a.auth, body: { name: 'Feierabend', ziel: 5, kamel: 'Anna', farbe: 1 } });
+    // Das zweite Gerät darf das Rennen der Person verlassen und löschen
+    expect((await ruf('POST', '/api/rennen/loeschen', { auth: b.auth, body: { id: rennen.json.id } })).status).toBe(200);
+  });
+});
+
+describe('Gleichnamige Personen zusammenführen (Admin)', () => {
+  const verbinde = (body: Record<string, unknown> = {}) => ruf('POST', '/api/admin/personen-verbinden', { auth: ADMIN, body });
+
+  it('ohne Admin-Token: 401', async () => {
+    expect((await ruf('POST', '/api/admin/personen-verbinden', { body: {} })).status).toBe(401);
+  });
+  it('Altbestand: dieselbe Person auf zwei Geräten wird eine; wer mehr Bewertungen hat, bleibt', async () => {
+    const a = await geraet({ name: 'Eins' });
+    const b = await geraet({ name: 'Zwei' });
+    await sende(a, [becher({ id: 'a-1-1234567890' })]);
+    await sende(b, [becher({ id: 'b-1-1234567890' }), becher({ id: 'b-2-1234567890' })]);
+    // Altbestand von vor der Eindeutigkeit: gleicher Name auf beiden Geräten
+    await ruf('POST', '/api/admin/name-ersetzen', { auth: ADMIN, body: { von: 'Eins', nach: 'Miro' } });
+    await ruf('POST', '/api/admin/name-ersetzen', { auth: ADMIN, body: { von: 'Zwei', nach: 'Miro' } });
+    const trocken = await verbinde({ trocken: true });
+    expect(trocken.json).toMatchObject({ verbunden: 0 });
+    expect(trocken.json.gruppen).toEqual([{ name: 'Miro', personen: 2, bewertungen: 3 }]);
+    expect((await verbinde()).json.verbunden).toBe(1);
+    const e = (await liste()).json.eintraege;
+    expect(e.filter((x: any) => ['a-1-1234567890', 'b-1-1234567890', 'b-2-1234567890'].includes(x.id)).map((x: any) => x.geraet)).toEqual([b.id, b.id, b.id]);
+    expect((await verbinde()).json.verbunden).toBe(0); // zweiter Lauf ändert nichts
   });
 });
 

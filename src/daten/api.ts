@@ -8,6 +8,8 @@ export class ApiFehler extends Error {
   constructor(
     public status: number,
     message: string,
+    /** Weitere Felder der Fehlerantwort (z. B. `kandidat` bei „Name schon vergeben“) */
+    public daten: Record<string, unknown> = {},
   ) {
     super(message);
   }
@@ -43,7 +45,7 @@ export async function api<T>(pfad: string, o: Optionen = {}): Promise<T> {
   }
   if (!res.ok) {
     const grund = (daten as { fehler?: string } | null)?.fehler ?? `Serverfehler ${res.status}`;
-    throw new ApiFehler(res.status, grund);
+    throw new ApiFehler(res.status, grund, (daten && typeof daten === 'object' ? daten : {}) as Record<string, unknown>);
   }
   return daten as T;
 }

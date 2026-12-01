@@ -68,6 +68,13 @@ export async function ersetzeName(von: string, nach: string): Promise<number> {
   return r.betroffen;
 }
 
+/** Gleichnamige Personen (dieselbe Person mit zwei Browsern) zusammenführen; mit `trocken` nur zeigen, was passieren würde. */
+export async function verbindePersonen(trocken: boolean): Promise<{ gruppen: { name: string; personen: number; bewertungen: number }[]; verbunden: number }> {
+  const r = await admin<{ gruppen: { name: string; personen: number; bewertungen: number }[]; verbunden: number }>('personen-verbinden', { trocken });
+  if (!trocken) await holeBecher();
+  return r;
+}
+
 /** Zugang entziehen: alle anderen Geräte verlieren die Prüfstellen-Rechte. Danach den Code beim Server ändern. */
 export async function entzieheZugang(): Promise<number> {
   const geraet = await holeGeraet();

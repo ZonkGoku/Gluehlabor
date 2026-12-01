@@ -28,6 +28,11 @@ export const STADT_MUSTER = /^[\p{L}][\p{L} .'’()/-]*$/u;
 export const istOrtsname = (s: string): boolean => [...s].length <= GRENZEN.stadt && STADT_MUSTER.test(s);
 
 /** Text säubern: Unicode normalisieren, Steuerzeichen raus, Leerraum glätten. */
+/** Name als Vergleichsschlüssel: Groß/Klein, Leerzeichen und Akzente egal. Zwei Personen heißen gleich, wenn dieser Schlüssel gleich ist. */
+export function normName(n: string): string {
+  return n.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
 export function saeubere(s: string): string {
   return s.normalize('NFC').replace(STEUERZEICHEN, '').replace(/\s+/g, ' ').trim();
 }

@@ -59,14 +59,41 @@ async function anmelden(geraet: Awaited<ReturnType<typeof holeGeraet>>): Promise
   return geraet;
 }
 
+/** Rennen, in denen die Person schon fährt (z. B. mit dem anderen Browser gestartet), in die lokale Liste aufnehmen. */
+async function nimmRennenAuf(ids: string[]): Promise<void> {
+  if (ids.length === 0) return;
+  const liste = await leseEinstellung<string[]>('rennen', []);
+  const neu = [...liste, ...ids.filter((id) => !liste.includes(id))].slice(0, 20);
+  if (neu.length !== liste.length) await schreibeEinstellung('rennen', neu);
+}
+
+/** Merkt die gemeinsame Kennung der Person; bisher lokal gespeicherte Bewertungen dieses Geräts laufen ab jetzt unter ihr. */
+async function merkePerson(geraet: Awaited<ReturnType<typeof holeGeraet>>, person: string | undefined): Promise<void> {
+  if (!person) return;
+  const bisher = await leseEinstellung<string | null>('person', null);
+  if (bisher === person) return;
+  await schreibeEinstellung('person', person);
+  if (person !== geraet.id) await db.eintraege.where('geraet').equals(geraet.id).modify({ geraet: person });
+}
+
 async function sendeName(geraet: Awaited<ReturnType<typeof holeGeraet>>): Promise<void> {
-  const ich = await api<{ name: string | null; pruefstelle: boolean }>('/api/ich', { geraet });
+  const ich = await api<{ name: string | null; pruefstelle: boolean; person?: string; rennen?: string[] }>('/api/ich', { geraet });
   await schreibeEinstellung('pruefstelle', ich.pruefstelle);
+  await merkePerson(geraet, ich.person);
+  await nimmRennenAuf(ich.rennen ?? []);
+  // Wartet auf die Antwort auf „Bist du das?“: nichts weiter senden
+  if (await leseEinstellung<Namenskonflikt | null>('namenskonflikt', null)) return;
   if (await leseEinstellung('nameGesendet', true)) return;
   const name = await leseEinstellung<string>('name', '');
   try {
     await api('/api/ich', { methode: 'PUT', geraet, body: { name } });
   } catch (err) {
+    // Der Name gehört schon einer anderen Person: den Nutzer fragen, ob er das ist („Bist du der Phil von vorher?“)
+    if (err instanceof ApiFehler && err.status === 409) {
+      const k = (err.daten.kandidat ?? {}) as { bewertungen?: number; zuletzt?: number | null; geschuetzt?: boolean };
+      await schreibeEinstellung('namenskonflikt', { name, bewertungen: k.bewertungen ?? 0, zuletzt: k.zuletzt ?? null, geschuetzt: Boolean(k.geschuetzt) });
+      return;
+    }
     // Der Server lehnt den Namen ab (z. B. reserviert): lokal zurücknehmen, damit nichts hängen bleibt.
     if (err instanceof ApiFehler && err.status === 422) {
       await schreibeEinstellung('name', '');
@@ -77,6 +104,37 @@ async function sendeName(geraet: Awaited<ReturnType<typeof holeGeraet>>): Promis
     throw err;
   }
   await schreibeEinstellung('nameGesendet', true);
+}
+
+/** Es gibt den Namen schon bei einer anderen Person (Anzahl ihrer Bewertungen, wann zuletzt, ob er der Prüfstelle gehört). */
+export interface Namenskonflikt {
+  name: string;
+  bewertungen: number;
+  zuletzt: number | null;
+  geschuetzt: boolean;
+}
+
+/** „Ja, das bin ich“: dieses Gerät gehört ab jetzt zur Person mit diesem Namen (Bewertungen, Rennen, Abzeichen laufen zusammen). */
+export async function uebernehmeName(): Promise<void> {
+  const k = await leseEinstellung<Namenskonflikt | null>('namenskonflikt', null);
+  if (!k) return;
+  const geraet = await anmelden(await holeGeraet());
+  const r = await api<{ person: string; name: string; rennen: string[] }>('/api/ich/uebernehmen', { methode: 'POST', geraet, body: { name: k.name } });
+  await schreibeEinstellung('name', r.name);
+  await schreibeEinstellung('nameGesendet', true);
+  await schreibeEinstellung('nameFehler', '');
+  await schreibeEinstellung('namenskonflikt', null);
+  await merkePerson(geraet, r.person);
+  await nimmRennenAuf(r.rennen);
+  void synchronisiere();
+}
+
+/** „Nein, ich bin ein anderer“: der Name bleibt bei der anderen Person, hier muss ein neuer her. */
+export async function lehneUebernahmeAb(): Promise<void> {
+  await schreibeEinstellung('name', '');
+  await schreibeEinstellung('nameFehler', 'Diesen Namen hat schon jemand anderes. Wähle bitte einen anderen (zum Beispiel mit Nachnamen-Anfang).');
+  await schreibeEinstellung('nameGesendet', true);
+  await schreibeEinstellung('namenskonflikt', null);
 }
 
 async function sendeBecher(geraet: Awaited<ReturnType<typeof holeGeraet>>): Promise<void> {

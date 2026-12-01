@@ -3,7 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { HAT_SERVER } from '../daten/config';
 import { leseEinstellung } from '../daten/db';
 import { fotoAdresse } from '../daten/fotos';
-import { aendereStand, entferne, entzieheZugang, fehlerText, ersetzeName, ladeMeldungen, loescheGeraet, sperreGeraet, verstecke, versteckeFoto, verwirfMeldung, type Meldung } from '../daten/moderation';
+import { aendereStand, entferne, entzieheZugang, fehlerText, ersetzeName, verbindePersonen, ladeMeldungen, loescheGeraet, sperreGeraet, verstecke, versteckeFoto, verwirfMeldung, type Meldung } from '../daten/moderation';
 import { MELDEGRUENDE } from '../daten/sync';
 import { useEintraege, useGeraetId } from './daten';
 import { raterAnzeige } from './bausteine';
@@ -90,6 +90,7 @@ export function Moderation() {
   const [loeschId, setLoeschId] = useState('');
   const [nameAlt, setNameAlt] = useState('');
   const [nameNeu, setNameNeu] = useState('');
+  const [doppelte, setDoppelte] = useState<{ name: string; personen: number; bewertungen: number }[] | null>(null);
   const alle = useEintraege();
   const gewichte = useGewichte();
   const [suche, setSuche] = useState('');
@@ -363,6 +364,39 @@ export function Moderation() {
               <GewichteEditor gewichte={gewichte} />
             </div>
           </section>
+
+      <section class="glas mt-6 rounded-3xl p-4">
+        <h2 class="etikett !text-[11px]">{t('Gleichnamige zusammenführen')}</h2>
+        <p class="mt-1 text-xs text-dunst">{t('Dieselbe Person mit zwei Browsern oder Handys steht doppelt da. Das führt alle Gleichnamigen zu einer Person zusammen (die mit den meisten Bewertungen bleibt). Neue Namen sind ab jetzt eindeutig.')}</p>
+        <button type="button" class={`${KNOPF} mt-2`} onClick={() => void tu(async () => { setDoppelte((await verbindePersonen(true)).gruppen); }, 'Vorschau geladen.')}>
+          {t('Vorschau')}
+        </button>
+        {doppelte && doppelte.length === 0 && <p class="mt-2 text-sm text-dunst">{t('Keine gleichnamigen Personen.')}</p>}
+        {doppelte && doppelte.length > 0 && (
+          <>
+            <ul class="mt-2 grid gap-1 text-sm text-eis">
+              {doppelte.map((d) => (
+                <li>
+                  <b>{d.name}</b> · {tn(d.personen, '{n} Person', '{n} Personen')} · {tn(d.bewertungen, '{n} Bewertung', '{n} Bewertungen')}
+                </li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              class={`${KNOPF} mt-2`}
+              onClick={() =>
+                confirm(t('{n} Namen zusammenführen?', { n: doppelte.length })) &&
+                void (async () => {
+                  let n = 0;
+                  await tu(async () => { n = (await verbindePersonen(false)).verbunden; setDoppelte(null); }, () => t('{n} Personen verbunden.', { n }));
+                })()
+              }
+            >
+              {t('Jetzt zusammenführen')}
+            </button>
+          </>
+        )}
+      </section>
 
       <section class="glas mt-6 rounded-3xl p-4">
         <h2 class="etikett !text-[11px]">{t('Namen ersetzen')}</h2>

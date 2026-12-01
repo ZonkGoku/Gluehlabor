@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 import { adressSchluessel } from '../../worker/src/app';
-import { abendVon, pruefeEinreichung, pruefeName, pruefeText, standIdent } from '../../src/lib/community';
+import { abendVon, normName, pruefeEinreichung, pruefeName, pruefeText, standIdent } from '../../src/lib/community';
 import { leereNoten } from '../../src/lib/modell';
 
 const JETZT = Date.parse('2026-12-05T20:00:00Z');
@@ -23,6 +23,7 @@ const STAENDE: [string, string, string | null, string | null, number][] = [
   ['Salz-Chrom', 'Sonstiger', 'Salzburg', '2026-12-05', JETZT], ['salz chrom', 'SONSTIGER', 'salzburg', null, JETZT],
   ['Glühweinkönig 💛', 'Rathausmarkt', null, null, Date.parse('2026-12-05T23:30:00Z')], ['ÄÖÜ  ß!', 'X', 'Köln', '', 0], ['  ', 'M', 'S', null, JETZT],
 ];
+const NORM = ['Phil', ' phil ', 'PHIL', 'Zoë', 'Zoe\u0308', 'ZOE', 'Çağlar', 'caglar', 'Anna   Maria', 'anna maria', 'Ä-Ö', '张伟', 'ǅ', '１２'];
 const TEXTE: [unknown, number, boolean][] = [
   ['Hallo', 80, true], ['', 80, true], [null, 80, true], [undefined, 80, false], ['  ', 80, false], [5, 80, false], ['a'.repeat(81), 80, true],
   ['ä'.repeat(80), 80, true], ['ä'.repeat(81), 80, true], ['siehe www.x.de', 80, false], ['mail@x.de', 80, false], ['HTTPS://x', 80, false],
@@ -56,6 +57,7 @@ describe('PHP-Regeln entsprechen community.ts', () => {
     name: ohneUndefined(NAMEN),
     text: ohneUndefined(TEXTE),
     einreichung: EINREICHUNGEN.map((e) => [e, JETZT]),
+    normName: NORM,
     stand: STAENDE, adresse: [['salz', 'schreiben', '203.0.113.5', JETZT], ['salz', 'geraete', '::1', JETZT + 86_400_000], ['äö', 'x', '1.2.3.4', 0]],
   });
 
@@ -78,6 +80,9 @@ describe('PHP-Regeln entsprechen community.ts', () => {
     const e = rund(ts.eintrag);
     const pe = Object.fromEntries(Object.entries(p.eintrag).filter(([, v]) => v !== null));
     expect(pe).toEqual(e);
+  });
+  it.each(NORM.map((n, i) => [JSON.stringify(n), i] as const))('normName %s', (_t, i) => {
+    expect(r.normName[i]).toBe(normName(NORM[i]));
   });
   it.each(STAENDE.map((x, i) => [x[0], i] as const))('Stand %s', (_t, i) => {
     const [stand, , stadt, datum, ms] = STAENDE[i];

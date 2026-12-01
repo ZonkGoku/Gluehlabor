@@ -16,7 +16,7 @@ export function useGewichte(): Gewichte {
 
 /** Anonyme Kennung dieses Geräts; null, solange noch nie etwas erfasst wurde. */
 export function useGeraetId(): string | null {
-  return useLive(async () => (await leseEinstellung<Geraet | null>('geraet', null))?.id ?? null, [], null);
+  return useLive(async () => (await leseEinstellung<string | null>('person', null)) ?? (await leseEinstellung<Geraet | null>('geraet', null))?.id ?? null, [], null);
 }
 
 /** Der freiwillige Anzeigename dieses Geräts ('' = anonym). */
@@ -29,7 +29,8 @@ export function useMeineAnzahl(): number {
   return useLive(
     async () => {
       const g = await leseEinstellung<Geraet | null>('geraet', null);
-      return g ? db.eintraege.filter((e) => e.geraet === g.id).count() : 0;
+      const kennung = (await leseEinstellung<string | null>('person', null)) ?? g?.id;
+      return kennung ? db.eintraege.filter((e) => e.geraet === kennung).count() : 0;
     },
     [],
     0,

@@ -168,6 +168,43 @@ function anmelden(Anfrage $a, Db $db): array
     return $g;
 }
 
+/** Die Person hinter einem Gerät: das Gerät, mit dem sie zuerst da war (oder das Gerät selbst). */
+function personVon(array $g): string
+{
+    $alias = $g['alias_von'] ?? null;
+    return (string) (($alias !== null && $alias !== '') ? $alias : $g['id']);
+}
+
+const GERAETE_DER_PERSON = '(SELECT id FROM geraete WHERE id = ? OR alias_von = ?)';
+
+/** Gibt es schon eine andere Person mit diesem Namen? @return array<string,mixed>|null */
+function andereMitName(Db $db, string $name, string $eigenePerson): ?array
+{
+    $alle = $db->alle('SELECT id, alias_von, name, pruefstelle FROM geraete WHERE name IS NOT NULL');
+    $ziel = normName($name);
+    $treffer = array_values(array_filter($alle, fn($r) => normName((string) $r['name']) === $ziel && personVon($r) !== $eigenePerson));
+    if (count($treffer) === 0) {
+        return null;
+    }
+    $person = personVon($treffer[0]);
+    $geraete = array_filter($alle, fn($r) => personVon($r) === $person);
+    $pruef = false;
+    foreach ($geraete as $r) {
+        if ((int) $r['pruefstelle'] !== 0) {
+            $pruef = true;
+        }
+    }
+    $z = $db->eins('SELECT COUNT(*) AS n, MAX(erstellt_am) AS zuletzt FROM becher WHERE versteckt = 0 AND geraet_id IN ' . GERAETE_DER_PERSON, [$person, $person]);
+    return ['person' => $person, 'name' => (string) $treffer[0]['name'], 'pruefstelle' => $pruef, 'bewertungen' => (int) ($z['n'] ?? 0), 'zuletzt' => isset($z['zuletzt']) ? (int) $z['zuletzt'] : null];
+}
+
+/** Rennen, in denen die Person fährt (neueste zuerst). @return list<string> */
+function rennenDerPerson(Db $db, string $person): array
+{
+    $z = $db->alle('SELECT rennen_id, MAX(seit) AS seit FROM rennen_teilnehmer WHERE geraet_id IN ' . GERAETE_DER_PERSON . ' GROUP BY rennen_id ORDER BY seit DESC LIMIT 20', [$person, $person]);
+    return array_map(fn($r) => (string) $r['rennen_id'], $z);
+}
+
 /** Moderation darf, wer das Admin-Token kennt (Kommandozeile) oder ein Gerät ist, das sich als Prüfstelle ausgewiesen hat (Browser). */
 function pruefeModeration(Anfrage $a, Db $db, array $env): void
 {
@@ -215,7 +252,7 @@ function alsEintrag(array $z): array
             'becher' => $n($z['becher']),
         ],
         'erstelltAm' => (int) $z['erstellt_am'],
-        'geraet' => $z['geraet_id'],
+        'geraet' => (($z['alias_von'] ?? null) !== null && $z['alias_von'] !== '') ? $z['alias_von'] : $z['geraet_id'],
         'pruefstelle' => (int) $z['pruefstelle'] !== 0,
     ];
     if ($z['stadt']) {
@@ -414,12 +451,20 @@ function route(Anfrage $a, Db $db, array $env, string $pfad, string $methode, in
     if ($pfad === '/api/ich' && ($methode === 'GET' || $methode === 'PUT')) {
         $g = anmelden($a, $db);
         if ($methode === 'GET') {
-            return new Antwort(200, ['id' => $g['id'], 'name' => $g['name'], 'pruefstelle' => (int) $g['pruefstelle'] !== 0]);
+            return new Antwort(200, ['id' => $g['id'], 'name' => $g['name'], 'pruefstelle' => (int) $g['pruefstelle'] !== 0, 'person' => personVon($g), 'rennen' => rennenDerPerson($db, personVon($g))]);
         }
         $b = lesen($a);
         $p = pruefeName($b['name'] ?? null, (int) $g['pruefstelle'] !== 0);
         if (!$p['ok']) {
             throw new HttpFehler(422, $p['grund']);
+        }
+        // Namen sind eindeutig: Gibt es ihn schon bei einer anderen Person, fragt die App „Bist du das?“ (siehe /api/ich/uebernehmen)
+        if ($p['name'] !== null) {
+            $andere = andereMitName($db, $p['name'], personVon($g));
+            if ($andere !== null) {
+                $geschuetzt = $andere['pruefstelle'] && (int) $g['pruefstelle'] === 0;
+                throw new HttpFehler(409, 'Diesen Namen gibt es schon.', ['kandidat' => ['bewertungen' => $andere['bewertungen'], 'zuletzt' => $andere['zuletzt'], 'geschuetzt' => $geschuetzt]]);
+            }
         }
         $db->lauf('UPDATE geraete SET name = ? WHERE id = ?', [$p['name'], $g['id']]);
         // Bisher namenlose Becher dieses Geräts bekommen den Namen nachträglich; schon benannte bleiben.
@@ -431,6 +476,32 @@ function route(Anfrage $a, Db $db, array $env, string $pfad, string $methode, in
             }
         }
         return new Antwort(200, ['ok' => true, 'name' => $p['name'], 'nachbenannt' => $nachbenannt]);
+    }
+
+    // „Bist du der Phil von vorher?“ Ja: dieses Gerät gehört ab jetzt zur selben Person. Es gibt keine zweite Person mit dem Namen.
+    if ($pfad === '/api/ich/uebernehmen' && $methode === 'POST') {
+        $g = anmelden($a, $db);
+        $b = lesen($a);
+        $p = pruefeName($b['name'] ?? null, (int) $g['pruefstelle'] !== 0);
+        if (!$p['ok'] || $p['name'] === null) {
+            throw new HttpFehler(422, 'Bitte einen Namen angeben.');
+        }
+        if (!begrenze($db, 'uebernehmen:' . $g['id'], TAG_MS, 10, $jetzt)) {
+            throw new HttpFehler(429, 'Heute schon oft versucht.');
+        }
+        $ziel = andereMitName($db, $p['name'], personVon($g));
+        if ($ziel === null) {
+            throw new HttpFehler(404, 'Diesen Namen gibt es nicht mehr.');
+        }
+        if ($ziel['pruefstelle'] && (int) $g['pruefstelle'] === 0) {
+            throw new HttpFehler(403, 'Dieser Name gehört der Prüfstelle.');
+        }
+        $db->lauf('UPDATE geraete SET alias_von = ?, name = ? WHERE id = ?', [$ziel['person'], $ziel['name'], $g['id']]);
+        $db->lauf('UPDATE geraete SET alias_von = ? WHERE alias_von = ?', [$ziel['person'], $g['id']]);
+        foreach ($db->alle('SELECT id FROM becher WHERE geraet_id = ?', [$g['id']]) as $z) {
+            aendere($db, 'name = ?', [$ziel['name']], (string) $z['id']);
+        }
+        return new Antwort(200, ['ok' => true, 'person' => $ziel['person'], 'name' => $ziel['name'], 'rennen' => rennenDerPerson($db, $ziel['person'])]);
     }
 
     if ($pfad === '/api/pruefstelle' && $methode === 'POST') {
@@ -512,7 +583,7 @@ function route(Anfrage $a, Db $db, array $env, string $pfad, string $methode, in
         if (!is_string($b['id'] ?? null)) {
             throw new HttpFehler(400, 'Bewertung nötig.');
         }
-        $z = $db->eins('SELECT * FROM becher WHERE id = ? AND geraet_id = ? AND versteckt = 0', [$b['id'], $g['id']]);
+        $z = $db->eins('SELECT * FROM becher WHERE id = ? AND geraet_id IN ' . GERAETE_DER_PERSON . ' AND versteckt = 0', [$b['id'], personVon($g), personVon($g)]);
         if (!$z) {
             throw new HttpFehler(404, 'Bewertung nicht gefunden.');
         }
@@ -613,7 +684,7 @@ function route(Anfrage $a, Db $db, array $env, string $pfad, string $methode, in
         $nach = max(0, (int) floor((float) ($a->query['nach'] ?? 0)));
         $limit = (int) floor((float) ($a->query['limit'] ?? 200));
         $limit = min(500, max(1, $limit ?: 200));
-        $zeilen = $db->alle('SELECT b.*, f.erstellt_am AS foto_am FROM becher b LEFT JOIN fotos f ON f.becher_id = b.id AND f.versteckt = 0 WHERE b.seq > ? ORDER BY b.seq ASC LIMIT ?', [$nach, $limit + 1]);
+        $zeilen = $db->alle('SELECT b.*, f.erstellt_am AS foto_am, g.alias_von AS alias_von FROM becher b LEFT JOIN fotos f ON f.becher_id = b.id AND f.versteckt = 0 LEFT JOIN geraete g ON g.id = b.geraet_id WHERE b.seq > ? ORDER BY b.seq ASC LIMIT ?', [$nach, $limit + 1]);
         $mehr = count($zeilen) > $limit;
         $seite = $mehr ? array_slice($zeilen, 0, $limit) : $zeilen;
         $letzte = $seite === [] ? $nach : (int) $seite[count($seite) - 1]['seq'];
@@ -721,7 +792,7 @@ function route(Anfrage $a, Db $db, array $env, string $pfad, string $methode, in
         if (!$r) {
             throw new HttpFehler(404, 'Rennen nicht gefunden.');
         }
-        if ($db->eins('SELECT geraet_id FROM rennen_teilnehmer WHERE rennen_id = ? AND geraet_id = ?', [$b['id'], $g['id']])) {
+        if ($db->eins('SELECT geraet_id FROM rennen_teilnehmer WHERE rennen_id = ? AND geraet_id IN ' . GERAETE_DER_PERSON, [$b['id'], personVon($g), personVon($g)])) {
             return new Antwort(200, ['ok' => true, 'schon' => true]);
         }
         if ((int) $r['ende'] < $jetzt) {
@@ -745,14 +816,15 @@ function route(Anfrage $a, Db $db, array $env, string $pfad, string $methode, in
             throw new HttpFehler(404, 'Rennen nicht gefunden.');
         }
         if ($pfad === '/api/rennen/loeschen') {
-            if ((string) $r['ersteller'] !== (string) $g['id']) {
+            $meineGeraete = array_map(fn($x) => (string) $x['id'], $db->alle('SELECT id FROM geraete WHERE id = ? OR alias_von = ?', [personVon($g), personVon($g)]));
+            if (!in_array((string) $r['ersteller'], $meineGeraete, true)) {
                 throw new HttpFehler(403, 'Nur wer das Rennen angelegt hat, darf es löschen.');
             }
             $db->lauf('DELETE FROM rennen_teilnehmer WHERE rennen_id = ?', [$b['id']]);
             $db->lauf('DELETE FROM rennen WHERE id = ?', [$b['id']]);
             return new Antwort(200, ['ok' => true]);
         }
-        $db->lauf('DELETE FROM rennen_teilnehmer WHERE rennen_id = ? AND geraet_id = ?', [$b['id'], $g['id']]);
+        $db->lauf('DELETE FROM rennen_teilnehmer WHERE rennen_id = ? AND geraet_id IN ' . GERAETE_DER_PERSON, [$b['id'], personVon($g), personVon($g)]);
         return new Antwort(200, ['ok' => true]);
     }
     if (str_starts_with($pfad, '/api/rennen/') && $methode === 'GET') {
@@ -764,10 +836,23 @@ function route(Anfrage $a, Db $db, array $env, string $pfad, string $methode, in
         if (!$r) {
             throw new HttpFehler(404, 'Rennen nicht gefunden.');
         }
-        $t = $db->alle('SELECT geraet_id, kamel, farbe, seit, fahrzeug, avatar FROM rennen_teilnehmer WHERE rennen_id = ? ORDER BY seit ASC, geraet_id ASC', [$id]);
+        $t = $db->alle('SELECT t.geraet_id, g.alias_von, t.kamel, t.farbe, t.seit, t.fahrzeug, t.avatar FROM rennen_teilnehmer t LEFT JOIN geraete g ON g.id = t.geraet_id WHERE t.rennen_id = ? ORDER BY t.seit ASC, t.geraet_id ASC', [$id]);
+        // Öffentlich zählt die Person (nicht das einzelne Gerät); fährt dieselbe Person mit zwei Geräten, steht sie einmal da
+        $gesehen = [];
+        $teilnehmer = [];
+        foreach ($t as $z) {
+            $person = personVon(['id' => $z['geraet_id'], 'alias_von' => $z['alias_von']]);
+            if (isset($gesehen[$person])) {
+                continue;
+            }
+            $gesehen[$person] = true;
+            $teilnehmer[] = ['geraet' => $person, 'kamel' => $z['kamel'], 'farbe' => (int) $z['farbe'], 'fahrzeug' => (int) $z['fahrzeug'], 'avatar' => (int) $z['avatar'], 'seit' => (int) $z['seit']];
+        }
+        $erst = $db->eins('SELECT alias_von FROM geraete WHERE id = ?', [$r['ersteller']]);
+        $erstellerOeffentlich = ($erst !== null && ($erst['alias_von'] ?? null) !== null && $erst['alias_von'] !== '') ? $erst['alias_von'] : $r['ersteller'];
         return new Antwort(200, [
-            'rennen' => ['id' => $r['id'], 'name' => $r['name'], 'ziel' => (int) $r['ziel'], 'ersteller' => $r['ersteller'], 'erstellt_am' => (int) $r['erstellt_am'], 'ende' => (int) $r['ende']],
-            'teilnehmer' => array_map(fn($z) => ['geraet' => $z['geraet_id'], 'kamel' => $z['kamel'], 'farbe' => (int) $z['farbe'], 'fahrzeug' => (int) $z['fahrzeug'], 'avatar' => (int) $z['avatar'], 'seit' => (int) $z['seit']], $t),
+            'rennen' => ['id' => $r['id'], 'name' => $r['name'], 'ziel' => (int) $r['ziel'], 'ersteller' => $erstellerOeffentlich, 'erstellt_am' => (int) $r['erstellt_am'], 'ende' => (int) $r['ende']],
+            'teilnehmer' => $teilnehmer,
         ], ['Cache-Control' => 'no-store']);
     }
 
@@ -893,6 +978,59 @@ function route(Anfrage $a, Db $db, array $env, string $pfad, string $methode, in
             }
             $g = $db->lauf("UPDATE geraete SET name = ? WHERE name = ? AND id != 'bestand-pruefstelle'", [$nach['name'], $von]);
             return new Antwort(200, ['ok' => true, 'betroffen' => count($zeilen), 'geraete' => $g]);
+        }
+
+        // Gleichnamige Personen zusammenführen (Altbestand: dieselbe Person mit zwei Browsern). Mit {trocken: true} nur zeigen, was passieren würde.
+        if ($pfad === '/api/admin/personen-verbinden') {
+            $geraete = $db->alle('SELECT id, alias_von, name, pruefstelle FROM geraete WHERE name IS NOT NULL');
+            $gruppen = [];
+            foreach ($geraete as $x) {
+                $gruppen[normName((string) $x['name'])][] = $x;
+            }
+            $bericht = [];
+            $verbunden = 0;
+            foreach ($gruppen as $liste) {
+                $personen = array_values(array_unique(array_map(fn($x) => personVon($x), $liste)));
+                if (count($personen) < 2) {
+                    continue;
+                }
+                $pruef = array_map(function ($pid) use ($liste) {
+                    foreach ($liste as $x) {
+                        if (personVon($x) === $pid && (int) $x['pruefstelle'] !== 0) {
+                            return true;
+                        }
+                    }
+                    return false;
+                }, $personen);
+                // Prüfstelle und Community nicht mischen
+                if (in_array(true, $pruef, true) && in_array(false, $pruef, true)) {
+                    continue;
+                }
+                $zaehl = [];
+                foreach ($personen as $pid) {
+                    $z = $db->eins('SELECT COUNT(*) AS n FROM becher WHERE geraet_id IN ' . GERAETE_DER_PERSON, [$pid, $pid]);
+                    $zaehl[$pid] = (int) ($z['n'] ?? 0);
+                }
+                // Wer die meisten Bewertungen hat, bleibt die Person (bei Gleichstand der Kleinste nach Kennung, damit es stabil ist)
+                $sortiert = $personen;
+                usort($sortiert, fn($a2, $b2) => ($zaehl[$b2] <=> $zaehl[$a2]) ?: strcmp($a2, $b2));
+                $wurzel = $sortiert[0];
+                $bericht[] = ['name' => (string) $liste[0]['name'], 'personen' => count($personen), 'bewertungen' => array_sum($zaehl)];
+                if (($b['trocken'] ?? false) === true) {
+                    continue;
+                }
+                foreach ($personen as $pid) {
+                    if ($pid === $wurzel) {
+                        continue;
+                    }
+                    $db->lauf('UPDATE geraete SET alias_von = ? WHERE id = ? OR alias_von = ?', [$wurzel, $pid, $pid]);
+                    foreach ($db->alle('SELECT id FROM becher WHERE geraet_id IN ' . GERAETE_DER_PERSON, [$wurzel, $wurzel]) as $z) {
+                        neueSeq($db, (string) $z['id']);
+                    }
+                    $verbunden++;
+                }
+            }
+            return new Antwort(200, ['ok' => true, 'gruppen' => $bericht, 'verbunden' => $verbunden]);
         }
 
         // Bewertungen endgültig entfernen (Testeinträge, Unfug): Inhalt und Name werden gelöscht, ein Platzhalter bleibt,
