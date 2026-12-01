@@ -19,7 +19,7 @@ const UNTER_ICH = ['mehr', 'meine', 'einstellungen', 'feedback', 'spickzettel', 
 const UNTER_START = ['entdecken', 'fotos', 'vergleich'];
 
 export function platz(route: string): number {
-  if (route.startsWith('becher/') || route.startsWith('stand/')) return 1;
+  if (route.startsWith('becher/') || route.startsWith('stand/') || route === 'bewerter') return 1;
   if (route.startsWith('schlittenfahren') || route.startsWith('schlittenrennen') || route.startsWith('kamelrennen')) return 3;
   if (route.startsWith('aendern/') || UNTER_ICH.includes(route)) return 4;
   if (UNTER_START.includes(route)) return 0;

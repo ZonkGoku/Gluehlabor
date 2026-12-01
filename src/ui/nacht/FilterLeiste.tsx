@@ -96,6 +96,7 @@ export function FilterLeiste(p: FilterProps) {
       </div>
       <span class="flex shrink-0 gap-1">
         <a href="#/entdecken" aria-label={t('Karte und Zahlen')} class="grid size-11 place-items-center rounded-full text-gold-300"><Symbol name="uebersicht" groesse={20} /></a>
+        <a href="#/bewerter" aria-label={t('Bewerter-Tabelle')} title={t('Bewerter-Tabelle')} class="grid size-11 place-items-center rounded-full text-gold-300"><Symbol name="leute" groesse={20} /></a>
         <a href="#/fotos" aria-label={t('Fotos')} class="grid size-11 place-items-center rounded-full text-gold-300"><Symbol name="kamera" groesse={20} /></a>
       </span>
     </div>
@@ -107,6 +108,7 @@ export function FilterLeiste(p: FilterProps) {
       </div>
       <span class="flex shrink-0 gap-1">
         <a href="#/entdecken" aria-label={t('Karte und Zahlen')} class="glas grid size-11 place-items-center rounded-full text-gold-300"><Symbol name="uebersicht" groesse={20} /></a>
+        <a href="#/bewerter" aria-label={t('Bewerter-Tabelle')} class="glas grid size-11 place-items-center rounded-full text-gold-300"><Symbol name="leute" groesse={20} /></a>
         <a href="#/fotos" aria-label={t('Fotos')} class="glas grid size-11 place-items-center rounded-full text-gold-300"><Symbol name="kamera" groesse={20} /></a>
       </span>
     </div>

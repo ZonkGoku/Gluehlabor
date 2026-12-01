@@ -24,6 +24,7 @@ const Spickzettel = laden(() => import('./ui/Spickzettel'), 'Spickzettel');
 const Mitbewerten = laden(() => import('./ui/Mitbewerten'), 'Mitbewerten');
 const Statistik = laden(() => import('./ui/Statistik'), 'Statistik');
 const Teilen = laden(() => import('./ui/Teilen'), 'Teilen');
+const Bewerter = laden(() => import('./ui/Bewerter'), 'Bewerter');
 const Vergleich = laden(() => import('./ui/Vergleich'), 'Vergleich');
 
 // Hash-Router: funktioniert unter jedem Pages-Unterpfad ohne 404-Tricks.
@@ -51,6 +52,7 @@ export function App() {
   else if (route === 'fotos') seite = <Fotos />;
   else if (route === 'schlittenfahren' || route === 'schlittenrennen' || route === 'kamelrennen') seite = <SchlittenfahrenUebersicht />;
   else if (route.startsWith('schlittenfahren/') || route.startsWith('schlittenrennen/') || route.startsWith('kamelrennen/')) seite = <RennenSeite id={route.slice(route.indexOf('/') + 1)} />;
+  else if (route === 'bewerter') seite = <Bewerter />;
   else if (route === 'vergleich') seite = <Vergleich />;
   else if (route === 'statistik') seite = <Statistik />;
   else if (route === 'spickzettel') seite = <Spickzettel />;
