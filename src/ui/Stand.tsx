@@ -12,6 +12,7 @@ import { ortText } from '../lib/orte';
 import { bewerte, urteil } from '../lib/scoring';
 import { baueStaende, kriterienMittel, MIN_BEWERTUNGEN, type Stand } from '../lib/staende';
 import { datumKurz, raterAnzeige, UrteilPill } from './bausteine';
+import { RangMedaille, useRaenge } from './nacht/RangMedaille';
 import { useEintraege, useGeraetId, useGewichte } from './daten';
 import { useAktuell, useLive } from './hooks';
 import { Kachel } from './nacht/Kachel';
@@ -35,6 +36,7 @@ export function StandSeite({ id }: { id: string }) {
   useAktuell();
   const alle = useEintraege();
   const gewichte = useGewichte();
+  const rangVon = useRaenge();
   const geraetId = useGeraetId();
   const pruefstelle = useLive(() => leseEinstellung<boolean>('pruefstelle', false), [], false);
   const [hinweis, setHinweis] = useState('');
@@ -214,6 +216,7 @@ export function StandSeite({ id }: { id: string }) {
                 <span class="min-w-0 flex-1">
                   <span class="flex items-center gap-2 font-semibold">
                     <span class="truncate">{raterAnzeige(e)}</span>
+                    <RangMedaille stufe={rangVon(e.geraet)} groesse={16} />
                     {pruef && <span class="shrink-0 whitespace-nowrap rounded-md border border-gold-400/70 px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.16em] text-gold-300">{t('Prüfstelle')}</span>}
                   </span>
                   <span class="block truncate text-xs text-dunst">

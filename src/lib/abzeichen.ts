@@ -41,11 +41,13 @@ export function berechneAbzeichen(
   alle: readonly Eintrag[],
   liste: MarktListe,
   gewichte: Gewichte = DEFAULT_GEWICHTE,
+  /** Stände, die gerade ein Top Deal sind (wer viele Personen berechnet, gibt sie einmal vor) */
+  vorgegebeneTopDeals?: ReadonlySet<string>,
 ): Abzeichen[] {
   const staedte = zaehle(meine, (e) => stadtVon(liste, e));
   const maerkte = zaehle(meine, (e) => (e.markt && e.markt !== liste.sonstiger ? `${stadtVon(liste, e) ?? ''}|${e.markt}` : null));
   const abende = zaehle(meine, (e) => abendVon(e));
-  const fotos = meine.filter((e) => e.fotoBlob).length;
+  const fotos = meine.filter((e) => e.fotoBlob || e.foto).length;
   const notizen = meine.filter((e) => e.notiz && e.notiz.trim()).length;
   const nacht = meine.filter((e) => stunde(e) >= NACHT_AB || stunde(e) < NACHT_BIS).length;
 
@@ -62,7 +64,7 @@ export function berechneAbzeichen(
   ).size;
 
   // Top-Deal-Jäger: verschiedene Stände, die heute ein Top Deal sind und die ich bewertet habe
-  const topDealStaende = new Set(baueStaende(alle, liste, gewichte).filter((s) => s.deal.top).map((s) => s.id));
+  const topDealStaende = vorgegebeneTopDeals ?? new Set(baueStaende(alle, liste, gewichte).filter((s) => s.deal.top).map((s) => s.id));
   const topDeals = new Set(meine.map((e) => standId(e, liste)).filter((id) => topDealStaende.has(id))).size;
 
   const a = (id: string, name: string, text: string, symbol: string, stufen: number[], stand: number): Abzeichen => {

@@ -6,6 +6,7 @@ import { Symbol } from './Symbol';
 import { KopfIcon } from './nacht/KopfIcon';
 import { AbzeichenKachel } from './AbzeichenKachel';
 import { RennenAbzeichen } from './schlitten/RennenAbzeichen';
+import { RangMedaille, useRaenge } from './nacht/RangMedaille';
 import { t, tn } from '../i18n';
 
 function useMeine() {
@@ -20,6 +21,9 @@ function useMeine() {
 
 export function PassKopf() {
   const d = useMeine();
+  const rangVon = useRaenge();
+  const geraetId = useGeraetId();
+  const eigenerRang = rangVon(geraetId ?? undefined);
   if (!d) return null;
   const { meine } = d;
   const stand = stufeFuer(meine.length);
@@ -27,7 +31,9 @@ export function PassKopf() {
     <section aria-label={t('Dein Glühwein-Pass')}>
       <div class="glas rahmen-licht rounded-3xl p-5">
         <p class="etikett !text-gold-300">{t('Dein Glühwein-Pass')}</p>
-        <p class="mt-1 font-display text-[40px] uppercase leading-none tracking-wide text-eis">{t(stand.stufe.name)}</p>
+        <p class="mt-1 flex items-center gap-2 font-display text-[40px] uppercase leading-none tracking-wide text-eis">
+          {t(stand.stufe.name)} <RangMedaille stufe={eigenerRang} groesse={26} />
+        </p>
         <p class="mt-2 text-sm text-dunst">{tn(meine.length, '{n} Bewertung', '{n} Bewertungen')}</p>
         <div class="mt-3 h-2.5 overflow-hidden rounded-full bg-spur" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(stand.anteil * 100)}>
           <div class="h-full rounded-full" style={{ width: `${Math.max(4, stand.anteil * 100)}%`, background: 'linear-gradient(90deg,#ffe29a,#ff8a3d)' }} />

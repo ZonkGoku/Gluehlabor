@@ -6,6 +6,9 @@ import { Betreiber } from './bausteine';
 import { useEintraege, useGeraetId } from './daten';
 import { KopfIcon } from './nacht/KopfIcon';
 import { PruefSiegel } from './nacht/PruefSiegel';
+import { RangMedaille, useRaenge } from './nacht/RangMedaille';
+import type { RangStufe } from '../lib/bewerterRang';
+import { RANG_AB } from '../lib/bewerterRang';
 import { Symbol } from './Symbol';
 
 const FARBE_HOCH = 'light-dark(#177a45, #6fe0a0)';
@@ -34,7 +37,7 @@ function PfeilZelle({ z }: { z: BewerterZeile }) {
 
 const SPALTE = 'w-9 shrink-0 text-right font-mono text-sm tabular-nums';
 
-function Zeile({ z, ich }: { z: BewerterZeile; ich: boolean }) {
+function Zeile({ z, ich, stufe }: { z: BewerterZeile; ich: boolean; stufe: RangStufe | undefined }) {
   const rand = z.platz === 1 ? '#ffc857' : z.platz === 2 ? '#c5cde0' : z.platz === 3 ? '#d9915a' : 'transparent';
   return (
     <li class={`flex min-h-[52px] items-center gap-1.5 border-l-4 py-2 pl-2 pr-3 ${ich ? 'bg-[rgb(255_200_87/0.12)]' : ''}`} style={{ borderLeftColor: rand }} aria-current={ich ? 'true' : undefined}>
@@ -42,6 +45,7 @@ function Zeile({ z, ich }: { z: BewerterZeile; ich: boolean }) {
       <PfeilZelle z={z} />
       <span class="flex min-w-0 flex-1 items-center gap-1.5">
         <b class="truncate text-[16px] font-semibold text-eis">{z.name || t('Anonym')}</b>
+        <RangMedaille stufe={stufe} groesse={16} />
         {z.pruefstelle && <PruefSiegel groesse={14} />}
         {ich && <span class="shrink-0 rounded-full border border-gold-300 px-1.5 text-[11px] text-gold-300">{t('du')}</span>}
       </span>
@@ -55,6 +59,7 @@ function Zeile({ z, ich }: { z: BewerterZeile; ich: boolean }) {
 export function Bewerter() {
   const alle = useEintraege();
   const ich = useGeraetId();
+  const rangVon = useRaenge();
   if (!alle) return null;
   const saison = standardSaison(alle, new Date().getFullYear());
   const tabelle = baueBewerterTabelle(alle, saison);
@@ -105,7 +110,7 @@ export function Bewerter() {
           </div>
           <ol class="m-0 list-none divide-y divide-[var(--nm-rand)] p-0">
             {tabelle.map((z) => (
-              <Zeile z={z} ich={!!ich && z.geraete.includes(ich)} />
+              <Zeile z={z} ich={!!ich && z.geraete.includes(ich)} stufe={rangVon(z.geraete[0])} />
             ))}
           </ol>
         </section>
@@ -113,7 +118,7 @@ export function Bewerter() {
 
       <p class="mt-3 flex items-start gap-2 text-xs leading-snug text-dunst">
         <KopfIcon name="stern" groesse={14} />
-        <span>{t('Die Pfeile zeigen die Veränderung seit gestern. Fotos zählen, wenn sie für alle sichtbar sind. Beta: Regeln können sich ändern.')}</span>
+        <span>{t('Die Pfeile zeigen die Veränderung seit gestern. Fotos zählen, wenn sie für alle sichtbar sind. Die Medaille neben dem Namen (Bronze, Silber, Gold) kommt von den Stufen der Abzeichen: ab {a}, {b} und {c} erreichten Stufen. Beta: Regeln können sich ändern.', { a: RANG_AB[0], b: RANG_AB[1], c: RANG_AB[2] })}</span>
       </p>
       <Betreiber />
     </div>

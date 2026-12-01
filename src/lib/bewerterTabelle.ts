@@ -57,6 +57,20 @@ interface Roh {
   punkte: number;
 }
 
+/** Welche Person ein Gerät ist: der aktuelle Name (ohne Groß/Klein, Leerzeichen, Akzente), ohne Namen das Gerät selbst. */
+export function personVonGeraet(eintraege: readonly TabellenEintrag[]): Map<string, string> {
+  const nameVon = new Map<string, { name: string; zeit: number }>();
+  for (const e of eintraege) {
+    const n = e.name?.trim();
+    if (!e.geraet || !n) continue;
+    const alt = nameVon.get(e.geraet);
+    if (!alt || e.erstelltAm >= alt.zeit) nameVon.set(e.geraet, { name: n, zeit: e.erstelltAm });
+  }
+  const r = new Map<string, string>();
+  for (const e of eintraege) if (e.geraet && !r.has(e.geraet)) r.set(e.geraet, nameVon.has(e.geraet) ? `name:${normName((nameVon.get(e.geraet) as { name: string }).name)}` : `geraet:${e.geraet}`);
+  return r;
+}
+
 function sammle(eintraege: readonly TabellenEintrag[], saison: number, bis: number): Roh[] {
   const gueltig = eintraege.filter((e) => zaehlt(e) && e.saison === saison && e.erstelltAm <= bis);
   // Aktueller Name je Gerät (die neueste Bewertung mit Namen): auch ältere Bewertungen desselben Geräts laufen unter diesem Namen

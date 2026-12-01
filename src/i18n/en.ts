@@ -770,6 +770,8 @@ export const EN: Record<string, string> = {
   "{n} Mal gewinnen, obwohl jemand einen Schritt vor dem Ziel war": "Win {n} times while someone was one step from the finish",
   "{n} Rennen mitfahren": "Take part in {n} races",
   "Meine": "Mine",
+  "{stufe}-Bewerter": "{stufe} rater",
+  "Die Pfeile zeigen die Veränderung seit gestern. Fotos zählen, wenn sie für alle sichtbar sind. Die Medaille neben dem Namen (Bronze, Silber, Gold) kommt von den Stufen der Abzeichen: ab {a}, {b} und {c} erreichten Stufen. Beta: Regeln können sich ändern.": "Arrows show the change since yesterday. Photos count when they are visible to everyone. The medal next to the name (bronze, silver, gold) comes from the badge levels: at {a}, {b} and {c} levels reached. Beta: rules may change.",
   "Dein Schnitt": "Your average",
   "1 Glühwein bewertet": "1 mulled wine rated",
   "{n} Glühweine bewertet": "{n} mulled wines rated",
